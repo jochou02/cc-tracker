@@ -26,7 +26,6 @@ export const CreditId = Object.freeze({
   GRUBHUB:            "grubhub",
 
   // Shopping
-  SAKS:               "saks",
   LULU:               "lulu",
   SPLURGE:            "splurge",
   OURA:               "oura",
@@ -109,7 +108,6 @@ export const CREDIT_DEFINITIONS = {
   [CreditId.GRUBHUB]:            { name: "BiltCash Grubhub GC" },
 
   // Shopping
-  [CreditId.SAKS]:               { name: "Saks Credit" },
   [CreditId.LULU]:               { name: "Lululemon Credit" },
   [CreditId.SPLURGE]:            { name: "Splurge Credit" },
   [CreditId.OURA]:               { name: "Oura Ring Credit" },
@@ -185,7 +183,6 @@ export const CARD_DEFINITIONS = {
       { creditId: CreditId.UBER,               cadence: Cadence.MONTHLY,   amount: 15,  periodType: PeriodType.CALENDAR, description: "" },
       { creditId: CreditId.LULU,               cadence: Cadence.QUARTERLY, amount: 75,  periodType: PeriodType.CALENDAR, description: "" },
       { creditId: CreditId.RESY,               cadence: Cadence.QUARTERLY, amount: 100, periodType: PeriodType.CALENDAR, description: "" },
-      { creditId: CreditId.SAKS,               cadence: Cadence.BIANNUAL,  amount: 50,  periodType: PeriodType.CALENDAR, description: "Does not work on Saks Off Fifth" },
       { creditId: CreditId.FHR,                cadence: Cadence.BIANNUAL,  amount: 300, periodType: PeriodType.CALENDAR, description: "" },
       { creditId: CreditId.UBER_ONE,           cadence: Cadence.ANNUAL,    amount: 120, periodType: PeriodType.CALENDAR, description: "" },
       { creditId: CreditId.AIRLINE_INCIDENTAL, cadence: Cadence.ANNUAL,    amount: 200, periodType: PeriodType.CALENDAR, description: "Recommended use is Southwest airfare cancel exploit" },
