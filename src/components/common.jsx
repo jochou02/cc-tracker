@@ -114,7 +114,7 @@ export function CircleCheck({ checked, onChange, label }) {
       aria-label={label}
       onClick={onChange}
       class={`flex size-[24px] shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
-        checked ? "border-ios-green bg-ios-green text-white" : "border-[#c7c7cc] bg-white"
+        checked ? "border-ios-green bg-ios-green text-emerald-900" : "border-[#c7c7cc] bg-white"
       }`}
     >
       {checked && (

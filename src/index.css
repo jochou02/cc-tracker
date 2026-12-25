@@ -4,7 +4,7 @@
 @theme {
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
   --color-ios-blue: #007aff;
-  --color-ios-green: #34c759;
+  --color-ios-green: #6ee7b7; /* emerald-300, the app's original green */
   --color-ios-red: #ff3b30;
   --color-ios-orange: #ff9500;
   --color-ios-bg: #f2f2f7;

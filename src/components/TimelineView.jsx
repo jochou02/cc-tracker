@@ -11,7 +11,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const MIN_WIDTH_FOR_DATES_PCT = 22;
 
 const STATUS_STYLES = {
-  [CreditStatus.USED]: "bg-ios-green text-white",
+  [CreditStatus.USED]: "bg-ios-green text-emerald-900",
   [CreditStatus.ACTIVE]: "bg-ios-blue text-white",
   [CreditStatus.UPCOMING]: "bg-ios-fill text-ios-label2",
   [CreditStatus.MISSED]: "missed-stripes text-ios-red",
@@ -203,16 +203,14 @@ function CardGroups({ year, today, todayPosition }) {
 }
 
 function CreditRow({ creditId, row, year, today, todayPosition }) {
-  const { periodType, cardId } = row.instances[0];
+  const { cardId } = row.instances[0];
   const name = creditName(creditId, cardId);
-  const isAnniversary = periodType === PeriodType.ANNIVERSARY;
   const description = row.instances[0].description;
 
   const label = (
     <span class="flex min-w-0 items-start gap-1">
       <span class="min-w-0 text-[13px] leading-tight text-black/80" title={description || undefined}>
         {name}
-        {isAnniversary && <span class="ml-1 text-ios-orange" title="Resets on the card's anniversary">· anniv.</span>}
       </span>
       <HideButton cardId={cardId} creditId={creditId} name={name} hidden={row.hidden} />
     </span>
