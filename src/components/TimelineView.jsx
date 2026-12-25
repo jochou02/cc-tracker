@@ -230,8 +230,8 @@ function StickyHeading({ class: className, children }) {
 }
 
 function CreditRow({ creditId, row, year, today }) {
-  const name = creditName(creditId);
   const { periodType, cardId } = row.instances[0];
+  const name = creditName(creditId, cardId);
   const isAnniversary = periodType === PeriodType.ANNIVERSARY;
   const description = row.instances[0].description;
 

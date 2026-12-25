@@ -98,3 +98,11 @@ test("the next anniversary rolls to next year once passed", () => {
   assert.deepEqual(nextAnniversary("11-05", today), { iso: "2026-11-05", days: 0 });
   assert.equal(nextAnniversary("02-07", today).iso, "2027-02-07");
 });
+
+test("a card can name a shared credit its own way", async () => {
+  const { creditName } = await import("../src/lib/credits.js");
+  assert.equal(creditName("free_night", "marriot_boundless"), "Free Night (up to 35k)");
+  assert.equal(creditName("free_night", "hilton_surpass"), "Free Night ($15k spend)");
+  assert.equal(creditName("uber", "amex_plat_personal"), "Uber Credit");
+  assert.equal(creditName("free_night", "unknown_card"), "Free Night Award");
+});

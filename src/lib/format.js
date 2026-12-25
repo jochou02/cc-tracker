@@ -6,6 +6,7 @@ const CADENCE_LABELS = {
   [Cadence.QUARTERLY]: "Quarterly",
   [Cadence.BIANNUAL]: "Twice a year",
   [Cadence.ANNUAL]: "Annual",
+  [Cadence.EVERY_4_YEARS]: "Every 4 years",
 };
 
 export function formatMoney(amount) {

@@ -115,7 +115,7 @@ function CreditToggles({ cardId, credits }) {
       <ul class="space-y-3">
         {credits.map(credit => {
           const hidden = store.hiddenSet.value.has(hiddenKey(cardId, credit.creditId));
-          const name = creditName(credit.creditId);
+          const name = creditName(credit.creditId, cardId);
           return (
             <li key={credit.creditId} class="flex items-start justify-between gap-3">
               <div class={`min-w-0 text-sm ${hidden ? "text-gray-500" : ""}`}>

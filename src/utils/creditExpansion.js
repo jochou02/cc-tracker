@@ -6,6 +6,7 @@ const MONTHS_PER_PERIOD = {
   [Cadence.QUARTERLY]: 3,
   [Cadence.BIANNUAL]: 6,
   [Cadence.ANNUAL]: 12,
+  [Cadence.EVERY_4_YEARS]: 48,
 };
 
 // Periods are stepped from a fixed leap year so that the same card always yields the
@@ -88,13 +89,15 @@ function isWithinLifetime(instance, userCard, creditConfig) {
 function createCreditInstance(cardId, creditConfig, period) {
   const startISO = toISODate(period.startDate);
   const endISO = toISODate(period.endDate);
+  const startMonth = period.startDate.getUTCMonth() + 1;
 
   return {
     // Persisted as the key for a user's marks: changing this format orphans existing data.
     id: `${cardId}_${creditConfig.creditId}_${startISO}_${endISO}`,
     cardId,
     creditId: creditConfig.creditId,
-    amount: creditConfig.amount,
+    // amountByMonth overrides the amount for periods starting in a given month (1-12).
+    amount: creditConfig.amountByMonth?.[startMonth] ?? creditConfig.amount,
     description: creditConfig.description ?? "",
     cadence: creditConfig.cadence,
     periodType: creditConfig.periodType,

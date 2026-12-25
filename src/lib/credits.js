@@ -26,8 +26,10 @@ const CARD_TYPE_GROUPS = [
   { type: CardType.GENERAL, label: "General cards" },
 ];
 
-export function creditName(creditId) {
-  return CREDIT_DEFINITIONS[creditId]?.name ?? creditId;
+/** A card's own name for the credit if it sets one (e.g. "Free Night (up to 35k)"), else the shared name. */
+export function creditName(creditId, cardId) {
+  const cardCredit = CARD_DEFINITIONS[cardId]?.credits.find(credit => credit.creditId === creditId);
+  return cardCredit?.name ?? CREDIT_DEFINITIONS[creditId]?.name ?? creditId;
 }
 
 export function cardName(cardId) {
@@ -144,7 +146,7 @@ function byValue(a, b) {
 
 function byName(a, b) {
   return (
-    creditName(a.instance.creditId).localeCompare(creditName(b.instance.creditId)) ||
+    creditName(a.instance.creditId, a.instance.cardId).localeCompare(creditName(b.instance.creditId, b.instance.cardId)) ||
     cardName(a.instance.cardId).localeCompare(cardName(b.instance.cardId))
   );
 }

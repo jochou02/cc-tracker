@@ -30,7 +30,7 @@ export function CreditDialog() {
   return (
     <dialog
       ref={dialogRef}
-      aria-label={instance ? creditName(instance.creditId) : "Credit"}
+      aria-label={instance ? creditName(instance.creditId, instance.cardId) : "Credit"}
       onClose={close}
       onClick={event => {
         // The dialog element itself is only the click target on its backdrop.
@@ -94,7 +94,7 @@ function CreditForm({ instance, dirtyRef }) {
     >
       <div class="relative pr-8">
         <p class="text-xs font-medium text-gray-600">{cardName(instance.cardId)}</p>
-        <h2 class="mt-0.5 text-xl font-semibold leading-tight">{creditName(instance.creditId)}</h2>
+        <h2 class="mt-0.5 text-xl font-semibold leading-tight">{creditName(instance.creditId, instance.cardId)}</h2>
         <p class="mt-1 text-sm text-gray-600">
           {formatAmount(instance.amount)} · {formatCadence(instance.cadence)}
           {isAnniversary && " · by anniversary"}

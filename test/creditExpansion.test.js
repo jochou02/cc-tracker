@@ -64,3 +64,18 @@ test("anniversary periods stay stable at month ends and on leap days", () => {
   assert.deepEqual(expand(user, 2028).map(ci => ci.startISO), ["2027-02-28", "2028-02-29"]);
   assert.equal(ids(2027)[1], ids(2028)[0], "a period must keep one ID across years");
 });
+
+test("amountByMonth changes one month's amount without changing its ID", () => {
+  const id = cardWith({ ...monthly, amount: 15, amountByMonth: { 12: 35 } });
+  const instances = expand({ cards: [{ id }] }, 2026);
+  assert.deepEqual(instances.map(ci => ci.amount), [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 35]);
+  assert.equal(instances[11].id, `${id}_uber_2026-12-01_2026-12-31`);
+});
+
+test("every-4-years credits use fixed windows that span the years they cover", () => {
+  const id = cardWith({ ...monthly, cadence: Cadence.EVERY_4_YEARS });
+  const ranges = year => expand({ cards: [{ id }] }, year).map(ci => `${ci.startISO}/${ci.endISO}`);
+  assert.deepEqual(ranges(2024), ["2024-01-01/2027-12-31"]);
+  assert.deepEqual(ranges(2027), ["2024-01-01/2027-12-31"]);
+  assert.deepEqual(ranges(2028), ["2028-01-01/2031-12-31"]);
+});

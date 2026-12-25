@@ -186,7 +186,7 @@ export function createStore({ api, users, notify, storage, now = () => new Date(
   async function toggleUsed(instance) {
     const previous = creditState.value[instance.id];
     const checked = !previous?.checked;
-    const name = creditName(instance.creditId);
+    const name = creditName(instance.creditId, instance.cardId);
     const fields = {
       checked,
       note: previous?.note ?? "",
@@ -215,7 +215,7 @@ export function createStore({ api, users, notify, storage, now = () => new Date(
   async function setHidden(cardId, creditId, hide) {
     const writeUser = userId.value;
     const key = hiddenKey(cardId, creditId);
-    const name = creditName(creditId);
+    const name = creditName(creditId, cardId);
     const without = hiddenCredits.value.filter(existing => existing !== key);
     const next = hide ? [...without, key] : without;
 

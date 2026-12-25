@@ -27,6 +27,7 @@ export const CreditId = Object.freeze({
 
   // Shopping
   LULU:               "lulu",
+  SAKS:               "saks",
   SPLURGE:            "splurge",
   OURA:               "oura",
   DELL:               "dell",
@@ -36,11 +37,16 @@ export const CreditId = Object.freeze({
   COMPANION:          "companion",
   AIRLINE_INCIDENTAL: "airline_incidental",
   FLIGHT:             "flight",
+  AIRLINE:            "airline",
+  UNITED_TRAVELBANK:  "united_travelbank",
 
   // Hotels
   HILTON_RESORT:      "hilton_resort",
   HILTON_CREDIT:      "hilton_credit",
   FREE_NIGHT:         "free_night",
+  SPEND_FREE_NIGHT:   "spend_free_night",
+  SPEND_FREE_NIGHT_2: "spend_free_night_2",
+  IHG_DINING:         "ihg_dining",
   HOTEL:              "hotel",
   FHR:                "fhr",
   TRAVEL:             "travel",
@@ -48,6 +54,18 @@ export const CreditId = Object.freeze({
   // Misc
   UBER:               "uber",
   UBER_ONE:           "uber_one",
+  DIGITAL_ENTERTAINMENT: "digital_entertainment",
+  WALMART_PLUS:       "walmart_plus",
+  EQUINOX:            "equinox",
+  CLEAR:              "clear",
+  GLOBAL_ENTRY:       "global_entry",
+  WIRELESS:           "wireless",
+  INDEED:             "indeed",
+  ADOBE:              "adobe",
+  CHATGPT:            "chatgpt",
+  BLACKLANE:          "blacklane",
+  WIFI_PASSES:        "wifi_passes",
+  LOUNGE_PASSES:      "lounge_passes",
 });
 
 export const CardId = Object.freeze({
@@ -80,6 +98,9 @@ export const Cadence = Object.freeze({
   QUARTERLY: "quarterly",
   BIANNUAL:  "biannual",
   ANNUAL:    "annual",
+  // Periods are fixed 4-year windows (2024-2027, 2028-2031...), an approximation of
+  // "once every 4 years from when you last used it".
+  EVERY_4_YEARS: "every_4_years",
 });
 
 export const PeriodType = Object.freeze({
@@ -107,6 +128,7 @@ export const CREDIT_DEFINITIONS = {
 
   // Shopping
   [CreditId.LULU]:               { name: "Lululemon Credit" },
+  [CreditId.SAKS]:               { name: "Saks Credit" },
   [CreditId.SPLURGE]:            { name: "Splurge Credit" },
   [CreditId.OURA]:               { name: "Oura Ring Credit" },
   [CreditId.DELL]:               { name: "Dell Credit" },
@@ -116,11 +138,16 @@ export const CREDIT_DEFINITIONS = {
   [CreditId.COMPANION]:          { name: "Companion Fare Award" },
   [CreditId.AIRLINE_INCIDENTAL]: { name: "Airline Incidental Credit" },
   [CreditId.FLIGHT]:             { name: "Flight Credit" },
+  [CreditId.AIRLINE]:            { name: "Airline Credit" },
+  [CreditId.UNITED_TRAVELBANK]:  { name: "United TravelBank Cash" },
 
   // Hotels
   [CreditId.HILTON_RESORT]:      { name: "Hilton Resort Credit" },
   [CreditId.HILTON_CREDIT]:      { name: "Hilton Credit" },
   [CreditId.FREE_NIGHT]:         { name: "Free Night Award" },
+  [CreditId.SPEND_FREE_NIGHT]:   { name: "Spend Free Night" },
+  [CreditId.SPEND_FREE_NIGHT_2]: { name: "Second Spend Free Night" },
+  [CreditId.IHG_DINING]:         { name: "IHG Food & Beverage Credit" },
   [CreditId.HOTEL]:              { name: "Hotel Credit" },
   [CreditId.FHR]:                { name: "FHR Credit" },
   [CreditId.TRAVEL]:             { name: "Travel Credit" },
@@ -128,12 +155,26 @@ export const CREDIT_DEFINITIONS = {
   // Misc
   [CreditId.UBER]:               { name: "Uber Credit" },
   [CreditId.UBER_ONE]:           { name: "Uber One Credit" },
+  [CreditId.DIGITAL_ENTERTAINMENT]: { name: "Digital Entertainment Credit" },
+  [CreditId.WALMART_PLUS]:       { name: "Walmart+ Credit" },
+  [CreditId.EQUINOX]:            { name: "Equinox Credit" },
+  [CreditId.CLEAR]:              { name: "CLEAR+ Credit" },
+  [CreditId.GLOBAL_ENTRY]:       { name: "Global Entry / TSA PreCheck Credit" },
+  [CreditId.WIRELESS]:           { name: "Wireless Credit" },
+  [CreditId.INDEED]:             { name: "Indeed Credit" },
+  [CreditId.ADOBE]:              { name: "Adobe Credit" },
+  [CreditId.CHATGPT]:            { name: "ChatGPT Business Credit" },
+  [CreditId.BLACKLANE]:          { name: "Blacklane Credit" },
+  [CreditId.WIFI_PASSES]:        { name: "Wi-Fi Passes (2)" },
+  [CreditId.LOUNGE_PASSES]:      { name: "Alaska Lounge Passes (2)" },
 };
 
 // ---------------------------------------------------------------------------
 // Card definitions
 // Each card lists the credits it offers, with cadence/amount/periodType.
-// A credit may set validFrom / validTo (ISO dates) when an issuer adds or drops it.
+// A credit may set validFrom / validTo (ISO dates) when an issuer adds or drops it,
+// name to override the shared display name on this card, and amountByMonth
+// ({ month: amount }, months 1-12) when one month's period pays a different amount.
 // Keyed by CardId value.
 // ---------------------------------------------------------------------------
 
@@ -177,13 +218,19 @@ export const CARD_DEFINITIONS = {
       "Global Entry / TSA PreCheck"
     ],
     credits: [
-      { creditId: CreditId.UBER,               cadence: Cadence.MONTHLY,   amount: 15,  periodType: PeriodType.CALENDAR },
+      { creditId: CreditId.UBER,               cadence: Cadence.MONTHLY,   amount: 15,  periodType: PeriodType.CALENDAR, amountByMonth: { 12: 35 }, description: "Uber Cash: $15 a month, $35 in December." },
       { creditId: CreditId.LULU,               cadence: Cadence.QUARTERLY, amount: 75,  periodType: PeriodType.CALENDAR },
       { creditId: CreditId.RESY,               cadence: Cadence.QUARTERLY, amount: 100, periodType: PeriodType.CALENDAR },
       { creditId: CreditId.FHR,                cadence: Cadence.BIANNUAL,  amount: 300, periodType: PeriodType.CALENDAR },
       { creditId: CreditId.UBER_ONE,           cadence: Cadence.ANNUAL,    amount: 120, periodType: PeriodType.CALENDAR },
       { creditId: CreditId.AIRLINE_INCIDENTAL, cadence: Cadence.ANNUAL,    amount: 200, periodType: PeriodType.CALENDAR, description: "Recommended use is Southwest airfare cancel exploit" },
       { creditId: CreditId.OURA,               cadence: Cadence.ANNUAL,    amount: 200, periodType: PeriodType.CALENDAR },
+      { creditId: CreditId.SAKS,               cadence: Cadence.BIANNUAL,  amount: 50,  periodType: PeriodType.CALENDAR, validTo: "2026-06-30", description: "Ended July 1, 2026. Kept so earlier marks still show." },
+      { creditId: CreditId.DIGITAL_ENTERTAINMENT, cadence: Cadence.MONTHLY, amount: 25, periodType: PeriodType.CALENDAR, description: "Disney+, Hulu, ESPN, Peacock, Paramount+, The New York Times and others. Enrollment required." },
+      { creditId: CreditId.WALMART_PLUS,       cadence: Cadence.MONTHLY,   amount: 12.95, periodType: PeriodType.CALENDAR, description: "Covers a monthly Walmart+ membership." },
+      { creditId: CreditId.EQUINOX,            cadence: Cadence.ANNUAL,    amount: 300, periodType: PeriodType.CALENDAR, description: "Equinox memberships. Enroll at platinum.equinox.com." },
+      { creditId: CreditId.CLEAR,              cadence: Cadence.ANNUAL,    amount: 219, periodType: PeriodType.CALENDAR, description: "CLEAR+ membership. Was $209 before July 2026." },
+      { creditId: CreditId.GLOBAL_ENTRY,       cadence: Cadence.EVERY_4_YEARS, amount: 120, periodType: PeriodType.CALENDAR, description: "$120 Global Entry, or TSA PreCheck. Real rule: once every 4 to 4.5 years from when you last used it." },
     ],
   },
 
@@ -208,6 +255,12 @@ export const CARD_DEFINITIONS = {
       { creditId: CreditId.FHR,                cadence: Cadence.BIANNUAL,  amount: 300, periodType: PeriodType.CALENDAR,    description: "" },
       { creditId: CreditId.DELL,               cadence: Cadence.ANNUAL,    amount: 150, periodType: PeriodType.CALENDAR,    description: "" },
       { creditId: CreditId.HILTON_CREDIT,      cadence: Cadence.QUARTERLY, amount: 50,  periodType: PeriodType.CALENDAR,    description: "" },
+      { creditId: CreditId.WIRELESS,           cadence: Cadence.MONTHLY,   amount: 10,  periodType: PeriodType.CALENDAR, description: "U.S. wireless service bought directly from the carrier. From Feb 17, 2027, listed carriers only (Verizon, AT&T, T-Mobile, Spectrum, Mint and others). Enrollment required." },
+      { creditId: CreditId.INDEED,             cadence: Cadence.QUARTERLY, amount: 90,  periodType: PeriodType.CALENDAR, description: "Enrollment required." },
+      { creditId: CreditId.ADOBE,              cadence: Cadence.ANNUAL,    amount: 250, periodType: PeriodType.CALENDAR, description: "Paid once you spend $600 or more on eligible Adobe purchases in the year." },
+      { creditId: CreditId.CHATGPT,            cadence: Cadence.ANNUAL,    amount: 300, periodType: PeriodType.CALENDAR, description: "Since Dec 22, 2026, only for 2 or more ChatGPT Business seats bought in one transaction. Enrollment required." },
+      { creditId: CreditId.CLEAR,              cadence: Cadence.ANNUAL,    amount: 219, periodType: PeriodType.CALENDAR, description: "CLEAR+ membership. Was $209 before July 2026." },
+      { creditId: CreditId.GLOBAL_ENTRY,       cadence: Cadence.EVERY_4_YEARS, amount: 120, periodType: PeriodType.CALENDAR, description: "$120 Global Entry, or TSA PreCheck. Real rule: once every 4 to 4.5 years from when you last used it." },
     ],
   },
 
@@ -228,6 +281,7 @@ export const CARD_DEFINITIONS = {
     ],
     credits: [
       { creditId: CreditId.TRAVEL, cadence: Cadence.ANNUAL, amount: 300, periodType: PeriodType.ANNIVERSARY, description: "Bookings must be made through Capital One Travel Portal" },
+      { creditId: CreditId.GLOBAL_ENTRY,       cadence: Cadence.EVERY_4_YEARS, amount: 120, periodType: PeriodType.CALENDAR, description: "$120 Global Entry, or TSA PreCheck. Real rule: once every 4 years from when you last used it." },
     ],
   },
 
@@ -249,6 +303,8 @@ export const CARD_DEFINITIONS = {
     credits: [
       { creditId: CreditId.SPLURGE, cadence: Cadence.ANNUAL, amount: 200, periodType: PeriodType.CALENDAR, description: "Eligible Partners: Best Buy, Ticketmaster, AA" },
       { creditId: CreditId.HOTEL,   cadence: Cadence.ANNUAL, amount: 300, periodType: PeriodType.CALENDAR },
+      { creditId: CreditId.BLACKLANE, cadence: Cadence.BIANNUAL, amount: 100, periodType: PeriodType.CALENDAR, description: "Blacklane chauffeur service." },
+      { creditId: CreditId.GLOBAL_ENTRY,       cadence: Cadence.EVERY_4_YEARS, amount: 120, periodType: PeriodType.CALENDAR, description: "$120 Global Entry, or TSA PreCheck. Real rule: once every 4 years from when you last used it." },
     ],
   },
 
@@ -271,7 +327,10 @@ export const CARD_DEFINITIONS = {
     credits: [
       { creditId: CreditId.FLIGHT,        cadence: Cadence.QUARTERLY, amount: 50,  periodType: PeriodType.CALENDAR },
       { creditId: CreditId.HILTON_RESORT, cadence: Cadence.BIANNUAL,  amount: 200, periodType: PeriodType.CALENDAR, description: "This credit must be used IN PERSON at the time of the stay or when checking out" },
-      { creditId: CreditId.FREE_NIGHT,    cadence: Cadence.ANNUAL,    amount: 0,   periodType: PeriodType.ANNIVERSARY },
+      { creditId: CreditId.FREE_NIGHT,    cadence: Cadence.ANNUAL,    amount: 0,   periodType: PeriodType.ANNIVERSARY, name: "Free Night (anniversary)" },
+      { creditId: CreditId.SPEND_FREE_NIGHT,   cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.CALENDAR, name: "Free Night ($30k spend)", description: "Earned after $30,000 of spending in a calendar year." },
+      { creditId: CreditId.SPEND_FREE_NIGHT_2, cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.CALENDAR, name: "Free Night ($60k spend)", description: "Earned after $60,000 of spending in a calendar year." },
+      { creditId: CreditId.CLEAR,         cadence: Cadence.ANNUAL,    amount: 219, periodType: PeriodType.CALENDAR, description: "CLEAR+ membership. Was $209 before July 2026." },
     ],
   },
 
@@ -291,7 +350,7 @@ export const CARD_DEFINITIONS = {
     ],
     credits: [
       { creditId: CreditId.HILTON_CREDIT, cadence: Cadence.QUARTERLY, amount: 50, periodType: PeriodType.CALENDAR },
-      { creditId: CreditId.FREE_NIGHT,    cadence: Cadence.ANNUAL,    amount: 0,  periodType: PeriodType.CALENDAR, description: "Awarded after $15,000 spend in a calendar year. Expires 1 year after earning." },
+      { creditId: CreditId.FREE_NIGHT,    cadence: Cadence.ANNUAL,    amount: 0,  periodType: PeriodType.CALENDAR, name: "Free Night ($15k spend)", description: "Awarded after $15,000 spend in a calendar year. Expires 1 year after earning." },
     ],
   },
 
@@ -312,7 +371,8 @@ export const CARD_DEFINITIONS = {
       "No foreign transaction fees",
     ],
     credits: [
-      { creditId: CreditId.FREE_NIGHT, cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.ANNIVERSARY },
+      { creditId: CreditId.FREE_NIGHT, cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.ANNIVERSARY, name: "Free Night (Cat 1-4)" },
+      { creditId: CreditId.SPEND_FREE_NIGHT, cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.CALENDAR, name: "Free Night (Cat 1-4, $15k spend)", description: "Earned after $15,000 of spending in a calendar year." },
     ],
   },
 
@@ -330,26 +390,32 @@ export const CARD_DEFINITIONS = {
       "No foreign transaction fees",
     ],
     credits: [
-      { creditId: CreditId.FREE_NIGHT, cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.ANNIVERSARY },
+      { creditId: CreditId.FREE_NIGHT, cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.ANNIVERSARY, name: "Free Night (up to 35k)" },
+      { creditId: CreditId.AIRLINE,    cadence: Cadence.BIANNUAL, amount: 50, periodType: PeriodType.CALENDAR, validFrom: "2026-01-01", validTo: "2026-12-31", description: "Limited-time: $50 each half of 2026 after $250 bought directly from airlines. Needed one-time activation." },
     ],
   },
 
   [CardId.IHG_PREMIER]: {
     name: "IHG One Rewards Premier",
     type: CardType.HOTEL,
-    annualFee: 99,
+    annualFee: 150,
     multipliers: [
       { category: "IHG Hotels & Resorts", multiplier: 10 }, 
       { category: "Travel (non-IHG), Gas stations, Dining", multiplier: 5 },
       { category: "Everything else", multiplier: 3 },
     ],
     benefits: [
-      "IHG One Rewards Platinum Elite Status while cardmember",
+      "IHG One Rewards Platinum Elite Status for existing cardholders through 2027, then Gold",
+      "Annual fee rose from $99 to $150 in Oct 2026, from each card's 2027 renewal",
       "Fourth Reward Night Free on points stays of 4+ nights",
       "No foreign transaction fees",
     ],
     credits: [
-      { creditId: CreditId.FREE_NIGHT, cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.ANNIVERSARY },
+      { creditId: CreditId.FREE_NIGHT, cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.ANNIVERSARY, name: "Free Night (up to 50k)", description: "Up to 40,000 points before the Oct 2026 refresh; up to 50,000 from the card's next anniversary. Top up with your own points." },
+      { creditId: CreditId.IHG_DINING, cadence: Cadence.QUARTERLY, amount: 25, periodType: PeriodType.CALENDAR, validFrom: "2026-10-01", description: "Food and drink at IHG hotels." },
+      { creditId: CreditId.AIRLINE,    cadence: Cadence.ANNUAL, amount: 100, periodType: PeriodType.CALENDAR, validFrom: "2026-01-01", validTo: "2027-12-31", description: "After $250 bought directly from an airline. Offered for 2026 and 2027 (one source says once only)." },
+      { creditId: CreditId.UNITED_TRAVELBANK, cadence: Cadence.ANNUAL, amount: 50, periodType: PeriodType.CALENDAR, description: "United TravelBank cash. Register the card with your MileagePlus account." },
+      { creditId: CreditId.GLOBAL_ENTRY,       cadence: Cadence.EVERY_4_YEARS, amount: 120, periodType: PeriodType.CALENDAR, description: "$120 Global Entry, TSA PreCheck or NEXUS. Real rule: once every 4 years from when you last used it." },
     ],
   },
 
@@ -415,6 +481,9 @@ export const CARD_DEFINITIONS = {
     ],
     credits: [
       { creditId: CreditId.COMPANION, cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.ANNIVERSARY, description: "Global Companion Awards (25K annually + up to 100K with $60K spend)" },
+      { creditId: CreditId.WIFI_PASSES,   cadence: Cadence.QUARTERLY, amount: 0, periodType: PeriodType.CALENDAR, description: "8 in-flight Wi-Fi passes a year, 2 each quarter, on Alaska flights." },
+      { creditId: CreditId.LOUNGE_PASSES, cadence: Cadence.QUARTERLY, amount: 0, periodType: PeriodType.CALENDAR, description: "8 Alaska Lounge passes a year, 2 each quarter." },
+      { creditId: CreditId.GLOBAL_ENTRY,       cadence: Cadence.EVERY_4_YEARS, amount: 120, periodType: PeriodType.CALENDAR, description: "$120 Global Entry, or TSA PreCheck. Real rule: once every 4 years from when you last used it." },
     ],
   },
 };
@@ -448,6 +517,7 @@ export const USERS = {
       { id: CardId.BILT_PALLADIUM,     anniversaryDate: "02-07" },
       { id: CardId.VENTURE_X,          anniversaryDate: "05-11" },
       { id: CardId.ATMOS_ASCENT,       anniversaryDate: "12-29" },
+      { id: CardId.ATMOS_SUMMIT,       anniversaryDate: "06-20" },
     ],
   },
   amy: {

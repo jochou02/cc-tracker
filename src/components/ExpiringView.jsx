@@ -110,7 +110,7 @@ function CreditGroups() {
 
 function CreditRow({ item }) {
   const { instance, entry, used, hidden, daysLeft } = item;
-  const name = creditName(instance.creditId);
+  const name = creditName(instance.creditId, instance.cardId);
   const card = cardName(instance.cardId);
   const urgent = !used && isUrgent(daysLeft);
 
