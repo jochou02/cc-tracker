@@ -203,14 +203,23 @@ function CardGroups({ year, today, todayPosition }) {
 }
 
 function CreditRow({ creditId, row, year, today, todayPosition }) {
-  const { cardId } = row.instances[0];
+  const { cardId, periodType } = row.instances[0];
   const name = creditName(creditId, cardId);
   const description = row.instances[0].description;
+  const anniversary = periodType === PeriodType.ANNIVERSARY
+    ? store.user.value.cards.find(card => card.id === cardId)?.anniversaryDate
+    : null;
 
+  // The hide button always sits at the label's right edge, however the name wraps.
   const label = (
-    <span class="flex min-w-0 items-start gap-1">
-      <span class="min-w-0 text-[13px] leading-tight text-black/80" title={description || undefined}>
-        {name}
+    <span class="flex min-w-0 items-center gap-2">
+      <span class="min-w-0 flex-1" title={description || undefined}>
+        <span class="block text-[13px] leading-tight text-black/80">{name}</span>
+        {anniversary && (
+          <span class="mt-0.5 block text-[11px] leading-tight text-ios-label2">
+            Resets {formatDate(`2000-${anniversary}`)}
+          </span>
+        )}
       </span>
       <HideButton cardId={cardId} creditId={creditId} name={name} hidden={row.hidden} />
     </span>
@@ -239,7 +248,7 @@ function HideButton({ cardId, creditId, name, hidden }) {
       aria-label={`${hidden ? "Show" : "Hide"} ${name}`}
       title={hidden ? "Show this credit" : "Hide this credit"}
       onClick={() => store.setHidden(cardId, creditId, !hidden)}
-      class="-my-1 ml-auto shrink-0 rounded-full p-1 text-ios-label3 active:bg-black/5 sm:ml-0"
+      class="-my-1 shrink-0 rounded-full p-1 text-ios-label3 active:bg-black/5"
     >
       {hidden ? <EyeIcon size={14} /> : <EyeOffIcon size={14} />}
     </button>
