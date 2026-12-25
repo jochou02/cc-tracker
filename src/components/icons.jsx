@@ -47,3 +47,6 @@ export const TimelineIcon = props => (
 export const CardIcon = props => (
   <Icon {...props}><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="M3 10h18M7 15h3" /></Icon>
 );
+export const RepeatIcon = props => (
+  <Icon {...props}><path d="M17 2l4 4-4 4" /><path d="M3 11V9a3 3 0 0 1 3-3h15" /><path d="M7 22l-4-4 4-4" /><path d="M21 13v2a3 3 0 0 1-3 3H3" /></Icon>
+);

@@ -5,7 +5,7 @@ import { store } from "../state/appStore.js";
 import { daysBetween } from "../utils/dates.js";
 import { FilterToggle, LargeTitle, LoadError, Panel, SectionHeader } from "./common.jsx";
 import { openCredit } from "./CreditDialog.jsx";
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, EyeIcon, EyeOffIcon } from "./icons.jsx";
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, EyeIcon, EyeOffIcon, RepeatIcon } from "./icons.jsx";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MIN_WIDTH_FOR_DATES_PCT = 22;
@@ -216,7 +216,8 @@ function CreditRow({ creditId, row, year, today, todayPosition }) {
       <span class="min-w-0 flex-1" title={description || undefined}>
         <span class="block text-[13px] leading-tight text-black/80">{name}</span>
         {anniversary && (
-          <span class="mt-0.5 block text-[11px] leading-tight text-ios-label2">
+          <span class="mt-0.5 flex items-center gap-1 text-[11px] font-medium leading-tight text-amber-700">
+            <RepeatIcon size={11} />
             Resets {formatDate(`2000-${anniversary}`)}
           </span>
         )}
