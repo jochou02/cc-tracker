@@ -13,14 +13,16 @@ const PREFS_KEY = "cc-tracker:prefs";
 
 /**
  * Dependencies are passed in so races and rollbacks can be tested without a browser.
- * @param {{ api: object, users: object, notify: Function, storage?: Storage, now?: () => Date }} deps
+ * `me` holds the signed-in person's ID (or null). Everyone may view any page, but only edit their own.
+ * @param {{ api: object, users: object, notify: Function, storage?: Storage, now?: () => Date, me?: { value: string|null } }} deps
  */
-export function createStore({ api, users, notify, storage, now = () => new Date() }) {
+export function createStore({ api, users, notify, storage, now = () => new Date(), me = signal(null) }) {
   const prefs = readPrefs(storage);
   const userIds = Object.keys(users);
   if (userIds.length === 0) throw new Error("No users defined");
 
-  const userId = signal(users[prefs.userId] ? prefs.userId : userIds[0]);
+  const startUser = users[me.value] ? me.value : users[prefs.userId] ? prefs.userId : userIds[0];
+  const userId = signal(startUser);
   const today = signal(localISODate(now()));
   const year = signal(Number(today.value.slice(0, 4)));
   const view = signal(Object.values(View).includes(prefs.view) ? prefs.view : View.EXPIRING);
@@ -28,11 +30,13 @@ export function createStore({ api, users, notify, storage, now = () => new Date(
   const showUsed = signal(prefs.showUsed === true);
   const showHidden = signal(false);
 
-  const status = signal("loading"); // "loading" | "ready" | "error"
+  const status = signal("loading"); // "loading" | "ready" | "error" | "unauthorized"
   const creditState = signal({});
   const hiddenCredits = signal([]);
 
   const hiddenSet = computed(() => new Set(hiddenCredits.value));
+  // With nobody signed in (tests, or before sign-in), editing isn't restricted here; the server still checks.
+  const canEdit = computed(() => !me.value || me.value === userId.value);
   const user = computed(() => users[userId.value]);
   const yearInstances = computed(() => expandCreditsForUserAndYear(user.value, year.value));
 
@@ -110,7 +114,7 @@ export function createStore({ api, users, notify, storage, now = () => new Date(
       if (request !== latestLoad) return;
       console.error("Failed to load user state", error);
       // Stay in an explicit error state: showing empty marks would look like nothing was used.
-      status.value = "error";
+      status.value = error?.status === 401 ? "unauthorized" : "error";
     }
   }
 
@@ -148,8 +152,16 @@ export function createStore({ api, users, notify, storage, now = () => new Date(
     persistPrefs();
   }
 
+  /** After signing in: show the person's own page. */
+  function showMine() {
+    if (!users[me.value]) return load();
+    if (userId.value === me.value) return load();
+    return setUser(me.value);
+  }
+
   /** Optimistic write. Resolves to whether it saved; on failure the previous entry is restored. */
   async function saveEntry(instanceId, { checked, note = "", dateUsed = "" }) {
+    if (!canEdit.value) return false;
     const writeUser = userId.value;
     const writeKey = `${writeUser}/${instanceId}`;
     const writeNumber = (latestEntryWrite.get(writeKey) ?? 0) + 1;
@@ -184,6 +196,7 @@ export function createStore({ api, users, notify, storage, now = () => new Date(
 
   /** One-click used/unused, keeping any note and offering an undo. */
   async function toggleUsed(instance) {
+    if (!canEdit.value) return false;
     const previous = creditState.value[instance.id];
     const checked = !previous?.checked;
     const name = creditName(instance.creditId, instance.cardId);
@@ -213,6 +226,7 @@ export function createStore({ api, users, notify, storage, now = () => new Date(
   }
 
   async function setHidden(cardId, creditId, hide) {
+    if (!canEdit.value) return false;
     const writeUser = userId.value;
     const key = hiddenKey(cardId, creditId);
     const name = creditName(creditId, cardId);
@@ -248,13 +262,14 @@ export function createStore({ api, users, notify, storage, now = () => new Date(
 
   return {
     // State
-    users, userId, user, year, today, view, sort, showUsed, showHidden, status,
+    users, userId, user, year, today, view, sort, showUsed, showHidden, status, me, canEdit,
     creditState, hiddenCredits, hiddenSet, hiddenCount, usedCount,
     yearInstances, expiring, expiringGroups, expiringSummary,
     // Actions
     load,
     refresh,
     setUser,
+    showMine,
     setYear: value => { year.value = value; },
     setView: value => setPref(view, value),
     setSort: value => setPref(sort, value),

@@ -1,6 +1,6 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, UpdateCommand } from "@aws-sdk/lib-dynamodb";
-import { parseStateWrite, response, validateApiKey } from "../lib/validate.mjs";
+import { ANY_USER, authenticate, parseStateWrite, response } from "../lib/validate.mjs";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient());
 const TABLE = process.env.TABLE_NAME;
@@ -8,11 +8,15 @@ const TABLE = process.env.TABLE_NAME;
 const userKey = user => ({ pk: `USER#${user}`, sk: "STATE" });
 
 export async function handler(event) {
-  const authError = validateApiKey(event);
-  if (authError) return authError;
+  const caller = authenticate(event);
+  if (!caller) return response(401, { error: "Sign in required" });
 
   const write = parseStateWrite(event.body);
   if (write.error) return response(400, { error: write.error });
+  // Each person may only change their own page.
+  if (caller !== ANY_USER && caller !== write.user) {
+    return response(403, { error: "You can only change your own credits" });
+  }
 
   if (write.hiddenCredits) {
     await saveHiddenCredits(write.user, write.hiddenCredits);

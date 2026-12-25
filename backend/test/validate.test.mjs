@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { parseStateWrite, validateApiKey } from "../src/lib/validate.mjs";
+import { ANY_USER, authenticate, parseStateWrite } from "../src/lib/validate.mjs";
+
+const KEYS = { john: "john.johns-secret-key-123", amy: "amy.amys-secret-key-4567" };
+const hash = key => createHash("sha256").update(key).digest("hex");
+process.env.USER_KEY_HASHES = Object.entries(KEYS).map(([user, key]) => `${user}:${hash(key)}`).join(",");
 
 const ID = "amex_gold_personal_uber_2026-11-01_2026-11-30";
 const parse = body => parseStateWrite(JSON.stringify(body));
@@ -49,11 +54,29 @@ test("rejects malformed hidden lists", () => {
   assert.ok(parse({ user: "john", hiddenCredits: Array(201).fill("a:b") }).error);
 });
 
-test("the API key must match the configured value", () => {
-  process.env.API_KEY = "secret";
-  assert.equal(validateApiKey({ headers: { "x-api-key": "secret" } }), null);
-  assert.equal(validateApiKey({ headers: { "x-api-key": "wrong" } }).statusCode, 403);
-  assert.equal(validateApiKey({ headers: {} }).statusCode, 403);
+test("a person's key identifies them; wrong, missing or borrowed keys don't", () => {
+  const as = key => authenticate({ headers: { "x-user-key": key } });
+  assert.equal(as(KEYS.john), "john");
+  assert.equal(as(KEYS.amy), "amy");
+  assert.equal(as("john.wrong"), null);
+  assert.equal(as(`amy.${KEYS.john.slice(5)}`), null, "John's secret under Amy's name");
+  assert.equal(as("nobody.x"), null);
+  assert.equal(authenticate({ headers: {} }), null);
+});
+
+test("the old shared key works only while explicitly allowed", () => {
+  process.env.API_KEY = "shared";
+  const legacy = { headers: { "x-api-key": "shared" } };
+  assert.equal(authenticate(legacy), null);
+  process.env.ALLOW_LEGACY_KEY = "true";
+  assert.equal(authenticate(legacy), ANY_USER);
+  assert.equal(authenticate({ headers: { "x-api-key": "wrong" } }), null);
+  process.env.ALLOW_LEGACY_KEY = "false";
+  assert.equal(authenticate(legacy), null);
   delete process.env.API_KEY;
-  assert.equal(validateApiKey({ headers: { "x-api-key": "secret" } }).statusCode, 403);
+  delete process.env.ALLOW_LEGACY_KEY;
+});
+
+test("only users with a configured key are valid", () => {
+  assert.ok(parse({ user: "ue", creditId: ID, checked: true }).error, "ue has no key in this test");
 });

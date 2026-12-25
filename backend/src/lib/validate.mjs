@@ -1,4 +1,4 @@
-const ALLOWED_USERS = new Set(["ue", "john", "amy"]);
+import { createHash, timingSafeEqual } from "node:crypto";
 
 const INSTANCE_ID = /^[a-z0-9_]+_\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}$/;
 const HIDDEN_KEY = /^[a-z0-9_]+:[a-z0-9_]+$/;
@@ -6,16 +6,41 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_NOTE_LENGTH = 2000;
 const MAX_HIDDEN_CREDITS = 200;
 
-export function validateUserId(userId) {
-  return typeof userId === "string" && ALLOWED_USERS.has(userId);
+// Callers that may act for any user: the old shared key, only while ALLOW_LEGACY_KEY is "true".
+export const ANY_USER = Symbol("any user");
+
+const sha256 = text => createHash("sha256").update(text).digest();
+
+/**
+ * Each person's key is "<user>.<random>". Only SHA-256 hashes are configured, as
+ * USER_KEY_HASHES="ue:<hex>,john:<hex>,amy:<hex>". The users listed there are the only valid users.
+ */
+function keyHashes() {
+  const hashes = new Map();
+  for (const pair of (process.env.USER_KEY_HASHES ?? "").split(",")) {
+    const [user, hex] = pair.split(":").map(part => part?.trim());
+    if (user && /^[0-9a-f]{64}$/.test(hex ?? "")) hashes.set(user, Buffer.from(hex, "hex"));
+  }
+  return hashes;
 }
 
-/** Validate the x-api-key header. Returns an error response or null if valid. */
-export function validateApiKey(event) {
-  const expected = process.env.API_KEY;
-  const key = event.headers?.["x-api-key"];
-  if (!expected || key !== expected) {
-    return response(403, { error: "Forbidden" });
+export function validateUserId(userId) {
+  return typeof userId === "string" && keyHashes().has(userId);
+}
+
+/** Returns the user a request's key belongs to, ANY_USER for the legacy shared key, or null. */
+export function authenticate(event) {
+  const key = event.headers?.["x-user-key"];
+  if (typeof key === "string") {
+    const user = key.slice(0, key.indexOf("."));
+    const expected = keyHashes().get(user);
+    if (expected && timingSafeEqual(sha256(key), expected)) return user;
+    return null;
+  }
+
+  const legacyKey = process.env.API_KEY;
+  if (process.env.ALLOW_LEGACY_KEY === "true" && legacyKey && event.headers?.["x-api-key"] === legacyKey) {
+    return ANY_USER;
   }
   return null;
 }

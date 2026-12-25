@@ -106,3 +106,12 @@ test("a card can name a shared credit its own way", async () => {
   assert.equal(creditName("uber", "amex_plat_personal"), "Uber Credit");
   assert.equal(creditName("free_night", "unknown_card"), "Free Night Award");
 });
+
+test("sign-in accepts a full link or a bare key, and nothing else", async () => {
+  globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+  const { parseKey } = await import("../src/state/auth.js");
+  assert.deepEqual(parseKey("https://cc.jchou.me/#key=john.AbCdEfGhIjKlMnOpQrSt"), { user: "john", key: "john.AbCdEfGhIjKlMnOpQrSt" });
+  assert.deepEqual(parseKey("  amy.AbCdEfGhIjKl-_OpQrSt "), { user: "amy", key: "amy.AbCdEfGhIjKl-_OpQrSt" });
+  assert.equal(parseKey("john.short"), null);
+  assert.equal(parseKey("hello"), null);
+});

@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { CARD_DEFINITIONS, PeriodType } from "../data/definitions.js";
 import { creditName, groupCardsByType, hiddenKey } from "../lib/credits.js";
 import { formatAmount, formatCadence, formatDate, formatMoney, nextAnniversary } from "../lib/format.js";
+import { signOut, session } from "../state/auth.js";
 import { store } from "../state/appStore.js";
 import { LargeTitle, Panel, SectionHeader, Switch } from "./common.jsx";
 import { ChevronDownIcon } from "./icons.jsx";
@@ -50,6 +51,8 @@ export function CardsView() {
         Turn off a credit to hide it. Hidden credits are left out of your totals and the Expiring list, and
         greyed out on the Timeline when shown.
       </p>
+
+      <SignedInAs />
     </div>
   );
 }
@@ -136,6 +139,7 @@ function CreditToggles({ cardId, credits }) {
                 </div>
                 <Switch
                   label={`Track ${name}`}
+                  disabled={!store.canEdit.value}
                   checked={!hidden}
                   onChange={track => store.setHidden(cardId, credit.creditId, !track)}
                 />
@@ -183,6 +187,18 @@ function Benefits({ benefits }) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+function SignedInAs() {
+  const me = store.users[session.value?.user];
+  if (!me) return null;
+
+  return (
+    <div class="pt-2 text-center text-[13px] text-ios-label2">
+      Signed in as {me.name} ·{" "}
+      <button type="button" onClick={signOut} class="text-ios-blue">Sign Out</button>
     </div>
   );
 }

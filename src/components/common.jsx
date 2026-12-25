@@ -83,15 +83,16 @@ export function FilterToggle({ pressed, onChange, children }) {
 }
 
 /** iOS switch. */
-export function Switch({ label, checked, onChange }) {
+export function Switch({ label, checked, onChange, disabled = false }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
-      class={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ${
+      class={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 disabled:opacity-50 ${
         checked ? "bg-ios-green" : "bg-[#e9e9ea]"
       }`}
     >
@@ -105,15 +106,16 @@ export function Switch({ label, checked, onChange }) {
 }
 
 /** Reminders-style round checkbox. */
-export function CircleCheck({ checked, onChange, label }) {
+export function CircleCheck({ checked, onChange, label, disabled = false }) {
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={checked}
       aria-label={label}
+      disabled={disabled}
       onClick={onChange}
-      class={`flex size-[24px] shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+      class={`flex size-[24px] shrink-0 items-center justify-center rounded-full border-2 transition-colors disabled:opacity-60 ${
         checked ? "border-ios-green bg-ios-green text-emerald-900" : "border-[#c7c7cc] bg-white"
       }`}
     >

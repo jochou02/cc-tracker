@@ -57,6 +57,8 @@ function CreditForm({ instance, dirtyRef }) {
     checked !== !!saved.checked || dateUsed !== (saved.dateUsed ?? "") || note !== (saved.note ?? "");
 
   const hidden = store.hiddenSet.value.has(hiddenKey(instance.cardId, instance.creditId));
+  // Other people's credits open read-only.
+  const readOnly = !store.canEdit.value;
   const isAnniversary = instance.periodType === PeriodType.ANNIVERSARY;
   const name = creditName(instance.creditId, instance.cardId);
 
@@ -66,6 +68,7 @@ function CreditForm({ instance, dirtyRef }) {
   }
 
   async function save() {
+    if (readOnly) return close();
     setSaving(true);
     setFailed(false);
     const ok = await store.saveEntry(instance.id, { checked, dateUsed, note });
@@ -97,17 +100,27 @@ function CreditForm({ instance, dirtyRef }) {
       <div class="sticky top-0 z-10 bg-ios-bg/90 backdrop-blur-xl">
         <div class="mx-auto mt-1.5 h-[5px] w-9 rounded-full bg-black/15 sm:hidden" />
         <div class="grid grid-cols-[1fr_auto_1fr] items-center px-4 py-2.5">
-          <button type="button" onClick={close} class="justify-self-start text-[17px] text-ios-blue">
-            Cancel
-          </button>
+          {readOnly ? (
+            <span />
+          ) : (
+            <button type="button" onClick={close} class="justify-self-start text-[17px] text-ios-blue">
+              Cancel
+            </button>
+          )}
           <span class="text-[17px] font-semibold">Credit</span>
-          <button
-            type="submit"
-            disabled={saving}
-            class="justify-self-end text-[17px] font-semibold text-ios-blue disabled:opacity-40"
-          >
-            {saving ? "Saving…" : "Save"}
-          </button>
+          {readOnly ? (
+            <button type="button" onClick={close} class="justify-self-end text-[17px] font-semibold text-ios-blue">
+              Done
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={saving}
+              class="justify-self-end text-[17px] font-semibold text-ios-blue disabled:opacity-40"
+            >
+              {saving ? "Saving…" : "Save"}
+            </button>
+          )}
         </div>
       </div>
 
@@ -128,12 +141,13 @@ function CreditForm({ instance, dirtyRef }) {
         <div class="overflow-hidden rounded-[10px] bg-white">
           <div class="flex items-center justify-between gap-3 py-2 pl-4 pr-3">
             <span>Used</span>
-            <Switch label="Mark as used" checked={checked} onChange={setUsed} />
+            <Switch label="Mark as used" checked={checked} onChange={setUsed} disabled={readOnly} />
           </div>
           <label class="ml-4 flex items-center justify-between gap-3 border-t border-ios-separator py-2.5 pr-3">
             <span>Date used</span>
             <input
               type="date"
+              disabled={readOnly}
               value={dateUsed}
               onInput={event => setDateUsed(event.currentTarget.value)}
               class="rounded-md bg-ios-fill/70 px-2 py-1 text-[17px] text-ios-blue"
@@ -149,6 +163,7 @@ function CreditForm({ instance, dirtyRef }) {
             id="credit-note"
             rows={3}
             maxLength={2000}
+            readOnly={readOnly}
             value={note}
             onInput={event => setNote(event.currentTarget.value)}
             onKeyDown={event => {
@@ -157,7 +172,7 @@ function CreditForm({ instance, dirtyRef }) {
                 save();
               }
             }}
-            placeholder="What was this used for?"
+            placeholder={readOnly ? "No note" : "What was this used for?"}
             class="block w-full resize-none rounded-[10px] bg-white px-4 py-3 text-[17px] placeholder:text-ios-label3 focus:outline-none"
           />
         </div>
@@ -168,6 +183,7 @@ function CreditForm({ instance, dirtyRef }) {
           </p>
         )}
 
+        {!readOnly && (
         <div>
           <button
             type="button"
@@ -184,6 +200,7 @@ function CreditForm({ instance, dirtyRef }) {
               : "Hidden credits are left out of your totals and the Expiring list. You can show them again anytime."}
           </p>
         </div>
+        )}
       </div>
     </form>
   );

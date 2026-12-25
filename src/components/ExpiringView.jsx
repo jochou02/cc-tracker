@@ -112,6 +112,7 @@ function CreditRow({ item }) {
         checked={used}
         onChange={() => store.toggleUsed(instance)}
         label={`Mark ${name} on ${card} as used`}
+        disabled={!store.canEdit.value}
       />
       <button
         type="button"

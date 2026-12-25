@@ -10,6 +10,9 @@ Globals:
     Environment:
       Variables:
         TABLE_NAME: !Ref StateTable
+        USER_KEY_HASHES: !Ref UserKeyHashes
+        ALLOW_LEGACY_KEY: !Ref AllowLegacyKey
+        API_KEY: !Ref ApiKeyValue
 
 Parameters:
   AllowedOrigin:
@@ -19,8 +22,19 @@ Parameters:
 
   ApiKeyValue:
     Type: String
-    Description: Shared API key for request validation
+    Description: Old shared API key, accepted only while AllowLegacyKey is "true"
     NoEcho: true
+
+  UserKeyHashes:
+    Type: String
+    Description: 'Per-person key hashes: "user:sha256hex,user:sha256hex". Only these users are valid.'
+    NoEcho: true
+
+  AllowLegacyKey:
+    Type: String
+    Description: Accept the old shared API key (for switching over only)
+    AllowedValues: ["true", "false"]
+    Default: "false"
 
 Resources:
   # --- API Gateway (HTTP API) ---
@@ -41,6 +55,7 @@ Resources:
         AllowHeaders:
           - Content-Type
           - x-api-key
+          - x-user-key
 
   # --- Lambda Functions ---
   GetStateFunction:
@@ -50,9 +65,6 @@ Resources:
       Policies:
         - DynamoDBReadPolicy:
             TableName: !Ref StateTable
-      Environment:
-        Variables:
-          API_KEY: !Ref ApiKeyValue
       Events:
         Api:
           Type: HttpApi
@@ -68,9 +80,6 @@ Resources:
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref StateTable
-      Environment:
-        Variables:
-          API_KEY: !Ref ApiKeyValue
       Events:
         Api:
           Type: HttpApi

@@ -14,7 +14,7 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-function setup(apiOverrides = {}, storage) {
+function setup(apiOverrides = {}, storage, me) {
   const notices = [];
   const api = {
     fetchUserState: async () => ({ creditState: {}, hiddenCredits: [] }),
@@ -23,7 +23,7 @@ function setup(apiOverrides = {}, storage) {
     ...apiOverrides,
   };
   const store = createStore({
-    api, users: USERS, storage, now: () => NOW,
+    api, users: USERS, storage, now: () => NOW, ...(me && { me }),
     notify: (message, options) => notices.push({ message, ...options }),
   });
   return { store, api, notices };
@@ -195,4 +195,32 @@ test("a background refresh doesn't overwrite a write made while it was in flight
   await refreshing;
 
   assert.equal(store.creditState.value.a.checked, true);
+});
+
+test("signed in, you start on your own page and can edit only it", async () => {
+  const calls = [];
+  const { store } = setup({
+    updateCreditState: async (user, id) => { calls.push([user, id]); },
+    updateHiddenCredits: async user => { calls.push([user, "hidden"]); },
+  }, undefined, { value: "bob" });
+  await store.load();
+  assert.equal(store.userId.value, "bob");
+  assert.equal(store.canEdit.value, true);
+  assert.equal(await store.saveEntry("x_y_2026-01-01_2026-01-31", { checked: true }), true);
+
+  await store.setUser("ann");
+  assert.equal(store.canEdit.value, false);
+  assert.equal(await store.saveEntry("x_y_2026-01-01_2026-01-31", { checked: true }), false);
+  assert.equal(await store.setHidden("amex_gold_personal", "uber", true), false);
+  assert.deepEqual(store.creditState.value, {}, "no optimistic change on someone else's page");
+  assert.deepEqual(calls, [["bob", "x_y_2026-01-01_2026-01-31"]]);
+
+  await store.showMine();
+  assert.equal(store.userId.value, "bob");
+});
+
+test("a rejected key puts the store in an unauthorized state, not an error", async () => {
+  const { store } = setup({ fetchUserState: async () => { throw Object.assign(new Error("401"), { status: 401 }); } });
+  await store.load();
+  assert.equal(store.status.value, "unauthorized");
 });

@@ -98,8 +98,9 @@ export function TimelineView() {
       {status === "error" ? <LoadError /> : <Chart year={year} today={today} />}
 
       <p class="px-4 text-[13px] leading-snug text-ios-label2">
-        Tap a bar to mark it used or add a note. Hide credits you don't use with the eye button; hidden
-        credits are left out of your totals and the Expiring list.
+        {store.canEdit.value
+          ? "Tap a bar to mark it used or add a note. Hide credits you don't use with the eye button; hidden credits are left out of your totals and the Expiring list."
+          : "Tap a bar to see its details."}
       </p>
     </div>
   );
@@ -222,7 +223,7 @@ function CreditRow({ creditId, row, year, today, todayPosition }) {
           </span>
         )}
       </span>
-      <HideButton cardId={cardId} creditId={creditId} name={name} hidden={row.hidden} />
+      {store.canEdit.value && <HideButton cardId={cardId} creditId={creditId} name={name} hidden={row.hidden} />}
     </span>
   );
 

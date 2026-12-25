@@ -51,3 +51,18 @@ sam build && sam deploy
 ```
 
 Deploy backend changes before any frontend that depends on them.
+
+### Sign-in
+
+Each person has their own key, `<user>.<random>`, sent as `https://cc.jchou.me/#key=<key>`.
+Opening the link stores the key in that browser. Any valid key can read every page, but a key
+can change only its own user's marks. The stack's `UserKeyHashes` parameter holds only SHA-256
+hashes (`user:hex,user:hex`), and the list of valid users comes from it. To add a person or
+replace a lost key, generate a new key, deploy its hash, and send the new link:
+
+```sh
+node -e 'const c=require("crypto"),k="amy."+c.randomBytes(24).toString("base64url");console.log(k,c.createHash("sha256").update(k).digest("hex"))'
+```
+
+`AllowLegacyKey=true` also accepts the old shared `x-api-key`. Keep it `false` except during a
+switchover.
