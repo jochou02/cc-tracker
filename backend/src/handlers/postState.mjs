@@ -1,69 +1,65 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, UpdateCommand } from "@aws-sdk/lib-dynamodb";
-import { validateUserId, validateApiKey, response } from "../lib/validate.mjs";
+import { parseStateWrite, response, validateApiKey } from "../lib/validate.mjs";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient());
 const TABLE = process.env.TABLE_NAME;
+
+const userKey = user => ({ pk: `USER#${user}`, sk: "STATE" });
 
 export async function handler(event) {
   const authError = validateApiKey(event);
   if (authError) return authError;
 
-  let body;
-  try {
-    body = JSON.parse(event.body);
-  } catch {
-    return response(400, { error: "Invalid JSON" });
-  }
+  const write = parseStateWrite(event.body);
+  if (write.error) return response(400, { error: write.error });
 
-  const { user, creditId, checked, note, dateUsed } = body;
-
-  if (!validateUserId(user)) {
-    return response(400, { error: "Invalid or missing user" });
+  if (write.hiddenCredits) {
+    await saveHiddenCredits(write.user, write.hiddenCredits);
+  } else {
+    await saveCreditEntry(write.user, write.entry);
   }
-  if (!creditId || typeof creditId !== "string") {
-    return response(400, { error: "Invalid or missing creditId" });
-  }
-  if (typeof checked !== "boolean") {
-    return response(400, { error: "checked must be a boolean" });
-  }
-
-  // Build the entry — only include optional fields if non-empty
-  const entry = { checked };
-  if (note && typeof note === "string" && note.trim()) {
-    entry.note = note.trim();
-  }
-  if (dateUsed && typeof dateUsed === "string" && dateUsed.trim()) {
-    entry.dateUsed = dateUsed.trim();
-  }
-
-  // Ensure the creditState map exists on first write, then set the nested key
-  await ddb.send(new UpdateCommand({
-    TableName: TABLE,
-    Key: { pk: `USER#${user}`, sk: "STATE" },
-    UpdateExpression: "SET #cs = if_not_exists(#cs, :empty), #ua = :now",
-    ExpressionAttributeNames: {
-      "#cs": "creditState",
-      "#ua": "updatedAt",
-    },
-    ExpressionAttributeValues: {
-      ":empty": {},
-      ":now": new Date().toISOString(),
-    },
-  }));
-
-  await ddb.send(new UpdateCommand({
-    TableName: TABLE,
-    Key: { pk: `USER#${user}`, sk: "STATE" },
-    UpdateExpression: "SET #cs.#cid = :entry",
-    ExpressionAttributeNames: {
-      "#cs": "creditState",
-      "#cid": creditId,
-    },
-    ExpressionAttributeValues: {
-      ":entry": entry,
-    },
-  }));
-
   return response(200, { ok: true });
+}
+
+function saveHiddenCredits(user, hiddenCredits) {
+  return ddb.send(new UpdateCommand({
+    TableName: TABLE,
+    Key: userKey(user),
+    UpdateExpression: "SET #hidden = :hidden, #updatedAt = :now",
+    ExpressionAttributeNames: { "#hidden": "hiddenCredits", "#updatedAt": "updatedAt" },
+    ExpressionAttributeValues: { ":hidden": hiddenCredits, ":now": new Date().toISOString() },
+  }));
+}
+
+async function saveCreditEntry(user, { creditId, value }) {
+  const setEntry = () => ddb.send(new UpdateCommand({
+    TableName: TABLE,
+    Key: userKey(user),
+    // A nested path can't be set until its parent map exists.
+    ConditionExpression: "attribute_exists(#creditState)",
+    UpdateExpression: "SET #creditState.#creditId = :entry, #updatedAt = :now",
+    ExpressionAttributeNames: {
+      "#creditState": "creditState",
+      "#creditId": creditId,
+      "#updatedAt": "updatedAt",
+    },
+    ExpressionAttributeValues: { ":entry": value, ":now": new Date().toISOString() },
+  }));
+
+  try {
+    await setEntry();
+  } catch (error) {
+    if (error.name !== "ConditionalCheckFailedException") throw error;
+
+    // First write for this user: create the map, then retry.
+    await ddb.send(new UpdateCommand({
+      TableName: TABLE,
+      Key: userKey(user),
+      UpdateExpression: "SET #creditState = if_not_exists(#creditState, :empty)",
+      ExpressionAttributeNames: { "#creditState": "creditState" },
+      ExpressionAttributeValues: { ":empty": {} },
+    }));
+    await setEntry();
+  }
 }

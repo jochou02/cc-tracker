@@ -48,8 +48,6 @@ export const CreditId = Object.freeze({
   // Misc
   UBER:               "uber",
   UBER_ONE:           "uber_one",
-  TSA:                "tsa",
-  ENTERTAINMENT:      "entertainment",
 });
 
 export const CardId = Object.freeze({
@@ -130,13 +128,12 @@ export const CREDIT_DEFINITIONS = {
   // Misc
   [CreditId.UBER]:               { name: "Uber Credit" },
   [CreditId.UBER_ONE]:           { name: "Uber One Credit" },
-  [CreditId.TSA]:                { name: "TSA Precheck/Global Entry Credit" },
-  [CreditId.ENTERTAINMENT]:      { name: "Digital Entertainment Credit" },
 };
 
 // ---------------------------------------------------------------------------
 // Card definitions
 // Each card lists the credits it offers, with cadence/amount/periodType.
+// A credit may set validFrom / validTo (ISO dates) when an issuer adds or drops it.
 // Keyed by CardId value.
 // ---------------------------------------------------------------------------
 
@@ -154,10 +151,10 @@ export const CARD_DEFINITIONS = {
       "Purchase Protection",
     ],
     credits: [
-      { creditId: CreditId.UBER,   cadence: Cadence.MONTHLY,  amount: 10, periodType: PeriodType.CALENDAR, description: "" },
-      { creditId: CreditId.DINING, cadence: Cadence.MONTHLY,  amount: 10, periodType: PeriodType.CALENDAR, description: "" },
-      { creditId: CreditId.DUNKIN, cadence: Cadence.MONTHLY,  amount: 7,  periodType: PeriodType.CALENDAR, description: "" },
-      { creditId: CreditId.RESY,   cadence: Cadence.BIANNUAL, amount: 50, periodType: PeriodType.CALENDAR, description: "" },
+      { creditId: CreditId.UBER,   cadence: Cadence.MONTHLY,  amount: 10, periodType: PeriodType.CALENDAR },
+      { creditId: CreditId.DINING, cadence: Cadence.MONTHLY,  amount: 10, periodType: PeriodType.CALENDAR },
+      { creditId: CreditId.DUNKIN, cadence: Cadence.MONTHLY,  amount: 7,  periodType: PeriodType.CALENDAR },
+      { creditId: CreditId.RESY,   cadence: Cadence.BIANNUAL, amount: 50, periodType: PeriodType.CALENDAR },
     ],
   },
 
@@ -180,13 +177,13 @@ export const CARD_DEFINITIONS = {
       "Global Entry / TSA PreCheck"
     ],
     credits: [
-      { creditId: CreditId.UBER,               cadence: Cadence.MONTHLY,   amount: 15,  periodType: PeriodType.CALENDAR, description: "" },
-      { creditId: CreditId.LULU,               cadence: Cadence.QUARTERLY, amount: 75,  periodType: PeriodType.CALENDAR, description: "" },
-      { creditId: CreditId.RESY,               cadence: Cadence.QUARTERLY, amount: 100, periodType: PeriodType.CALENDAR, description: "" },
-      { creditId: CreditId.FHR,                cadence: Cadence.BIANNUAL,  amount: 300, periodType: PeriodType.CALENDAR, description: "" },
-      { creditId: CreditId.UBER_ONE,           cadence: Cadence.ANNUAL,    amount: 120, periodType: PeriodType.CALENDAR, description: "" },
+      { creditId: CreditId.UBER,               cadence: Cadence.MONTHLY,   amount: 15,  periodType: PeriodType.CALENDAR },
+      { creditId: CreditId.LULU,               cadence: Cadence.QUARTERLY, amount: 75,  periodType: PeriodType.CALENDAR },
+      { creditId: CreditId.RESY,               cadence: Cadence.QUARTERLY, amount: 100, periodType: PeriodType.CALENDAR },
+      { creditId: CreditId.FHR,                cadence: Cadence.BIANNUAL,  amount: 300, periodType: PeriodType.CALENDAR },
+      { creditId: CreditId.UBER_ONE,           cadence: Cadence.ANNUAL,    amount: 120, periodType: PeriodType.CALENDAR },
       { creditId: CreditId.AIRLINE_INCIDENTAL, cadence: Cadence.ANNUAL,    amount: 200, periodType: PeriodType.CALENDAR, description: "Recommended use is Southwest airfare cancel exploit" },
-      { creditId: CreditId.OURA,               cadence: Cadence.ANNUAL,    amount: 200, periodType: PeriodType.CALENDAR, description: "" },
+      { creditId: CreditId.OURA,               cadence: Cadence.ANNUAL,    amount: 200, periodType: PeriodType.CALENDAR },
     ],
   },
 
@@ -251,7 +248,7 @@ export const CARD_DEFINITIONS = {
     ],
     credits: [
       { creditId: CreditId.SPLURGE, cadence: Cadence.ANNUAL, amount: 200, periodType: PeriodType.CALENDAR, description: "Eligible Partners: Best Buy, Ticketmaster, AA" },
-      { creditId: CreditId.HOTEL,   cadence: Cadence.ANNUAL, amount: 300, periodType: PeriodType.CALENDAR, description: "" },
+      { creditId: CreditId.HOTEL,   cadence: Cadence.ANNUAL, amount: 300, periodType: PeriodType.CALENDAR },
     ],
   },
 
@@ -272,9 +269,9 @@ export const CARD_DEFINITIONS = {
       "No foreign transaction fees",
     ],
     credits: [
-      { creditId: CreditId.FLIGHT,        cadence: Cadence.QUARTERLY, amount: 50,  periodType: PeriodType.CALENDAR, description: "" },
+      { creditId: CreditId.FLIGHT,        cadence: Cadence.QUARTERLY, amount: 50,  periodType: PeriodType.CALENDAR },
       { creditId: CreditId.HILTON_RESORT, cadence: Cadence.BIANNUAL,  amount: 200, periodType: PeriodType.CALENDAR, description: "This credit must be used IN PERSON at the time of the stay or when checking out" },
-      { creditId: CreditId.FREE_NIGHT,    cadence: Cadence.ANNUAL,    amount: 0,   periodType: PeriodType.ANNIVERSARY, description: "" },
+      { creditId: CreditId.FREE_NIGHT,    cadence: Cadence.ANNUAL,    amount: 0,   periodType: PeriodType.ANNIVERSARY },
     ],
   },
 
@@ -293,7 +290,7 @@ export const CARD_DEFINITIONS = {
       "No foreign transaction fees",
     ],
     credits: [
-      { creditId: CreditId.HILTON_CREDIT, cadence: Cadence.QUARTERLY, amount: 50, periodType: PeriodType.CALENDAR, description: "" },
+      { creditId: CreditId.HILTON_CREDIT, cadence: Cadence.QUARTERLY, amount: 50, periodType: PeriodType.CALENDAR },
       { creditId: CreditId.FREE_NIGHT,    cadence: Cadence.ANNUAL,    amount: 0,  periodType: PeriodType.CALENDAR, description: "Awarded after $15,000 spend in a calendar year. Expires 1 year after earning." },
     ],
   },
@@ -315,12 +312,12 @@ export const CARD_DEFINITIONS = {
       "No foreign transaction fees",
     ],
     credits: [
-      { creditId: CreditId.FREE_NIGHT, cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.ANNIVERSARY, description: "" },
+      { creditId: CreditId.FREE_NIGHT, cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.ANNIVERSARY },
     ],
   },
 
   [CardId.MARRIOT_BOUNDLESS]: {
-    name: "Marriot Bonvoy Boundless",
+    name: "Marriott Bonvoy Boundless",
     type: CardType.HOTEL,
     annualFee: 95,
     multipliers: [
@@ -333,7 +330,7 @@ export const CARD_DEFINITIONS = {
       "No foreign transaction fees",
     ],
     credits: [
-      { creditId: CreditId.FREE_NIGHT, cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.ANNIVERSARY, description: "" },
+      { creditId: CreditId.FREE_NIGHT, cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.ANNIVERSARY },
     ],
   },
 
@@ -352,13 +349,13 @@ export const CARD_DEFINITIONS = {
       "No foreign transaction fees",
     ],
     credits: [
-      { creditId: CreditId.FREE_NIGHT, cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.ANNIVERSARY, description: "" },
+      { creditId: CreditId.FREE_NIGHT, cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.ANNIVERSARY },
     ],
   },
 
   [CardId.BILT_PALLADIUM]: {
     name: "Bilt Palladium",
-    type: CardType.HOTEL,
+    type: CardType.TRAVEL,
     annualFee: 495,
     multipliers: [
       { category: "Everything",                 multiplier: 2 },
@@ -370,8 +367,8 @@ export const CARD_DEFINITIONS = {
     ],
     credits: [
       { creditId: CreditId.HOTEL, cadence: Cadence.BIANNUAL, amount: 200, periodType: PeriodType.CALENDAR, description: "Used at time of booking. Use with Bilt Cash hotel credit redemption" },
-      { creditId: CreditId.GRUBHUB, cadence: Cadence.MONTHLY, amount: 10, periodType: PeriodType.CALENDAR, description: "" },
-      { creditId: CreditId.WALGREENS, cadence: Cadence.MONTHLY, amount: 10, periodType: PeriodType.CALENDAR, description: "" },
+      { creditId: CreditId.GRUBHUB, cadence: Cadence.MONTHLY, amount: 10, periodType: PeriodType.CALENDAR },
+      { creditId: CreditId.WALGREENS, cadence: Cadence.MONTHLY, amount: 10, periodType: PeriodType.CALENDAR },
     ],
   },
 
@@ -392,7 +389,7 @@ export const CARD_DEFINITIONS = {
       "Global Entry / TSA PreCheck"
     ],
     credits: [
-      { creditId: CreditId.COMPANION, cadence: Cadence.ANNUAL, amount: 99, periodType: PeriodType.ANNIVERSARY, description: "" },
+      { creditId: CreditId.COMPANION, cadence: Cadence.ANNUAL, amount: 0, periodType: PeriodType.ANNIVERSARY, description: "Companion ticket for a $99 fare plus taxes. The $99 is what you pay, not a credit." },
     ],
   },
 
@@ -424,13 +421,13 @@ export const CARD_DEFINITIONS = {
 
 // ---------------------------------------------------------------------------
 // Users
-// Per-user card ownership. userId is the display name; the map key is the
-// login used as the DynamoDB partition (pk = "USER#<key>").
+// Per-user card ownership. The map key is the DynamoDB partition (pk = "USER#<key>").
+// Cards may also set openedDate / closedDate (ISO dates) to limit which periods appear.
 // ---------------------------------------------------------------------------
 
 export const USERS = {
   ue: {
-    userId: "Peng Lee",
+    name: "Peng Lee",
     cards: [
       { id: CardId.AMEX_PLAT_BUSINESS, anniversaryDate: "10-25" },
       { id: CardId.AMEX_PLAT_PERSONAL, anniversaryDate: "11-26" },
@@ -445,7 +442,7 @@ export const USERS = {
     ],
   },
   john: {
-    userId: "John",
+    name: "John",
     cards: [
       { id: CardId.AMEX_PLAT_PERSONAL, anniversaryDate: "09-23" },
       { id: CardId.BILT_PALLADIUM,     anniversaryDate: "02-07" },
@@ -454,7 +451,7 @@ export const USERS = {
     ],
   },
   amy: {
-    userId: "Amy",
+    name: "Amy",
     cards: [
       { id: CardId.AMEX_PLAT_PERSONAL, anniversaryDate: "12-29" },
       { id: CardId.CITI_STRATA_ELITE,  anniversaryDate: "08-20" },

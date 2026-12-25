@@ -21,5 +21,6 @@ export async function handler(event) {
 
   return response(200, {
     creditState: Item?.creditState ?? {},
+    hiddenCredits: Item?.hiddenCredits ?? [],
   });
 }

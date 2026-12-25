@@ -1,203 +1,275 @@
-// src/state/store.js
-
+import { batch, computed, signal } from "@preact/signals";
+import { arrangeExpiring, creditName, expiringItems, hiddenKey, SortMode, summarizeExpiring } from "../lib/credits.js";
 import { expandCreditsForUserAndYear } from "../utils/creditExpansion.js";
-import { USERS } from "../data/definitions.js";
-import {
-  fetchUserState,
-  updateCreditState
-} from "../utils/api.js";
-import { showToast } from "../utils/toast.js";
+import { localISODate } from "../utils/dates.js";
+
+export const View = Object.freeze({
+  EXPIRING: "expiring",
+  TIMELINE: "timeline",
+  CARDS: "cards",
+});
+
+const PREFS_KEY = "cc-tracker:prefs";
 
 /**
- * -------------------------
- * Internal mutable state
- * -------------------------
+ * Dependencies are passed in so races and rollbacks can be tested without a browser.
+ * @param {{ api: object, users: object, notify: Function, storage?: Storage, now?: () => Date }} deps
  */
+export function createStore({ api, users, notify, storage, now = () => new Date() }) {
+  const prefs = readPrefs(storage);
+  const userIds = Object.keys(users);
+  if (userIds.length === 0) throw new Error("No users defined");
 
-const state = {
-  userId: null,
-  year: null,
-  loading: false,
+  const userId = signal(users[prefs.userId] ? prefs.userId : userIds[0]);
+  const today = signal(localISODate(now()));
+  const year = signal(Number(today.value.slice(0, 4)));
+  const view = signal(Object.values(View).includes(prefs.view) ? prefs.view : View.EXPIRING);
+  const sort = signal(Object.values(SortMode).includes(prefs.sort) ? prefs.sort : SortMode.DEADLINE);
+  const showUsed = signal(prefs.showUsed === true);
+  const showHidden = signal(false);
 
-  // persisted: map of creditInstanceId → { checked: bool, note: string }
-  creditState: {},
+  const status = signal("loading"); // "loading" | "ready" | "error"
+  const creditState = signal({});
+  const hiddenCredits = signal([]);
 
-  // derived
-  creditInstances: []
-};
+  const hiddenSet = computed(() => new Set(hiddenCredits.value));
+  const user = computed(() => users[userId.value]);
+  const yearInstances = computed(() => expandCreditsForUserAndYear(user.value, year.value));
 
-const listeners = new Set();
-
-/**
- * -------------------------
- * Public selectors
- * -------------------------
- */
-
-export function getState() {
-  return {
-    userId: state.userId,
-    year: state.year,
-    loading: state.loading,
-    creditState: { ...state.creditState },
-    creditInstances: [...state.creditInstances]
-  };
-}
-
-/**
- * -------------------------
- * Subscription model
- * -------------------------
- */
-
-export function subscribe(listener) {
-  listeners.add(listener);
-
-  // return unsubscribe
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function notify() {
-  for (const listener of listeners) {
-    listener(getState());
-  }
-}
-
-/**
- * -------------------------
- * Initialization
- * -------------------------
- */
-
-export async function initStore() {
-  // Default user = first configured user
-  const userIds = Object.keys(USERS);
-  if (userIds.length === 0) {
-    throw new Error("No users defined in USERS config");
-  }
-
-  state.userId = userIds[0];
-  state.year = new Date().getFullYear();
-  state.loading = true;
-  notify();
-
-  await loadUserState();
-  recomputeCredits();
-  state.loading = false;
-  notify();
-}
-
-/**
- * -------------------------
- * User / Year switching
- * -------------------------
- */
-
-export async function setUser(userId) {
-  if (!USERS[userId]) {
-    throw new Error(`Unknown user: ${userId}`);
-  }
-
-  if (state.userId === userId) {
-    return;
-  }
-
-  state.userId = userId;
-  state.creditState = {};
-  state.loading = true;
-  notify();
-
-  await loadUserState();
-  recomputeCredits();
-  state.loading = false;
-  notify();
-}
-
-export function setYear(year) {
-  if (state.year === year) {
-    return;
-  }
-
-  state.year = year;
-  recomputeCredits();
-  notify();
-}
-
-/**
- * -------------------------
- * Credit state mutations
- * -------------------------
- */
-
-/**
- * Save the checked state, note, and optional dateUsed for a credit instance.
- * This is the single write path — one optimistic update, one API call.
- *
- * @param {string} creditInstanceId
- * @param {{ checked: boolean, note: string, dateUsed?: string }} fields
- */
-export function saveCreditEntry(creditInstanceId, { checked, note, dateUsed }) {
-  const previous = { ...(state.creditState[creditInstanceId] ?? {}) };
-  const trimmedNote = note.trim();
-  const trimmedDate = (dateUsed ?? "").trim();
-
-  // Build the new entry: always store checked; only store optional fields if non-empty
-  const next = { checked };
-  if (trimmedNote !== "") {
-    next.note = trimmedNote;
-  }
-  if (trimmedDate !== "") {
-    next.dateUsed = trimmedDate;
-  }
-
-  // Optimistic update
-  state.creditState[creditInstanceId] = next;
-  notify();
-
-  // Single API call — this is the one that will hit DynamoDB
-  updateCreditState(state.userId, creditInstanceId, next)
-    .then(() => {
-      showToast("Saved");
-    })
-    .catch(() => {
-      showToast("Failed to save — reverted", "error");
-      // Rollback on failure
-      if (Object.keys(previous).length > 0) {
-        state.creditState[creditInstanceId] = previous;
-      } else {
-        delete state.creditState[creditInstanceId];
-      }
-      notify();
-    });
-}
-
-/**
- * -------------------------
- * Internal helpers
- * -------------------------
- */
-
-async function loadUserState() {
-  try {
-    const response = await fetchUserState(state.userId);
-    state.creditState = response?.creditState ?? {};
-  } catch (err) {
-    console.error("Failed to load user state", err);
-    showToast("Failed to load data", "error");
-    state.creditState = {};
-  }
-}
-
-function recomputeCredits() {
-  const userConfig = USERS[state.userId];
-  if (!userConfig) {
-    throw new Error(`Missing user config for ${state.userId}`);
-  }
-
-  state.creditInstances = expandCreditsForUserAndYear(
-    userConfig,
-    state.year
+  // The expiring list follows today's date, whichever year the timeline is showing.
+  const currentInstances = computed(() =>
+    expandCreditsForUserAndYear(user.value, Number(today.value.slice(0, 4)))
   );
+
+  const expiring = computed(() =>
+    expiringItems({
+      instances: currentInstances.value,
+      creditState: creditState.value,
+      hidden: hiddenSet.value,
+      today: today.value,
+      showUsed: showUsed.value,
+      showHidden: showHidden.value,
+    })
+  );
+  const expiringGroups = computed(() => arrangeExpiring(expiring.value, sort.value));
+  const expiringSummary = computed(() => summarizeExpiring(expiring.value));
+
+  // Counted without the show-used and show-hidden filters, so the toggles keep accurate labels.
+  const allActive = computed(() =>
+    expiringItems({
+      instances: currentInstances.value,
+      creditState: creditState.value,
+      hidden: hiddenSet.value,
+      today: today.value,
+      showUsed: true,
+      showHidden: true,
+    })
+  );
+  const usedCount = computed(() => allActive.value.filter(item => item.used && !item.hidden).length);
+  const hiddenCount = computed(() => hiddenCredits.value.length);
+
+  let latestLoad = 0;
+  let pendingWrites = 0;
+  let writesStarted = 0;
+  const latestEntryWrite = new Map();
+  let hiddenWriteChain = Promise.resolve();
+
+  function persistPrefs() {
+    try {
+      storage?.setItem(PREFS_KEY, JSON.stringify({
+        userId: userId.value,
+        view: view.value,
+        sort: sort.value,
+        showUsed: showUsed.value,
+      }));
+    } catch {
+      // Preferences are a convenience: private browsing may refuse them.
+    }
+  }
+
+  function applyServerState(response) {
+    batch(() => {
+      creditState.value = response?.creditState ?? {};
+      hiddenCredits.value = response?.hiddenCredits ?? [];
+    });
+  }
+
+  async function load() {
+    const request = ++latestLoad;
+    const requestedUser = userId.value;
+    status.value = "loading";
+
+    try {
+      const response = await api.fetchUserState(requestedUser);
+      if (request !== latestLoad) return; // A newer load superseded this one.
+      batch(() => {
+        applyServerState(response);
+        status.value = "ready";
+      });
+    } catch (error) {
+      if (request !== latestLoad) return;
+      console.error("Failed to load user state", error);
+      // Stay in an explicit error state: showing empty marks would look like nothing was used.
+      status.value = "error";
+    }
+  }
+
+  /** Picks up date rollovers and changes from other devices when the tab regains focus. */
+  async function refresh() {
+    today.value = localISODate(now());
+    if (status.value !== "ready" || pendingWrites > 0) return;
+
+    const request = ++latestLoad;
+    const writesAtStart = writesStarted;
+    try {
+      const response = await api.fetchUserState(userId.value);
+      if (request === latestLoad && writesAtStart === writesStarted) {
+        applyServerState(response);
+      }
+    } catch (error) {
+      console.warn("Background refresh failed", error);
+    }
+  }
+
+  function setUser(id) {
+    if (!users[id] || id === userId.value) return;
+    batch(() => {
+      userId.value = id;
+      creditState.value = {};
+      hiddenCredits.value = [];
+      showHidden.value = false;
+    });
+    persistPrefs();
+    return load();
+  }
+
+  function setPref(target, value) {
+    target.value = value;
+    persistPrefs();
+  }
+
+  /** Optimistic write. Resolves to whether it saved; on failure the previous entry is restored. */
+  async function saveEntry(instanceId, { checked, note = "", dateUsed = "" }) {
+    const writeUser = userId.value;
+    const writeKey = `${writeUser}/${instanceId}`;
+    const writeNumber = (latestEntryWrite.get(writeKey) ?? 0) + 1;
+    latestEntryWrite.set(writeKey, writeNumber);
+
+    const previous = creditState.value[instanceId];
+    const next = { checked };
+    if (note.trim()) next.note = note.trim();
+    if (dateUsed.trim()) next.dateUsed = dateUsed.trim();
+
+    creditState.value = { ...creditState.value, [instanceId]: next };
+    pendingWrites += 1;
+    writesStarted += 1;
+
+    try {
+      await api.updateCreditState(writeUser, instanceId, next);
+      return true;
+    } catch (error) {
+      console.error("Failed to save credit", error);
+      // Only roll back if this is still the newest write for the same user's data.
+      if (writeUser === userId.value && latestEntryWrite.get(writeKey) === writeNumber) {
+        const reverted = { ...creditState.value };
+        if (previous) reverted[instanceId] = previous;
+        else delete reverted[instanceId];
+        creditState.value = reverted;
+      }
+      return false;
+    } finally {
+      pendingWrites -= 1;
+    }
+  }
+
+  /** One-click used/unused, keeping any note and offering an undo. */
+  async function toggleUsed(instance) {
+    const previous = creditState.value[instance.id];
+    const checked = !previous?.checked;
+    const name = creditName(instance.creditId);
+    const fields = {
+      checked,
+      note: previous?.note ?? "",
+      dateUsed: checked ? (previous?.dateUsed ?? today.value) : "",
+    };
+
+    const saved = await saveEntry(instance.id, fields);
+    if (saved) {
+      notify(`${name} marked ${checked ? "used" : "unused"}`, {
+        action: {
+          label: "Undo",
+          onClick: () => saveEntry(instance.id, previous ?? { checked: false }).then(ok => {
+            if (!ok) notify("Couldn't undo. Check your connection.", { type: "error" });
+          }),
+        },
+      });
+    } else {
+      notify(`Couldn't save ${name}`, {
+        type: "error",
+        action: { label: "Retry", onClick: () => toggleUsed(instance) },
+      });
+    }
+    return saved;
+  }
+
+  async function setHidden(cardId, creditId, hide) {
+    const writeUser = userId.value;
+    const key = hiddenKey(cardId, creditId);
+    const name = creditName(creditId);
+    const without = hiddenCredits.value.filter(existing => existing !== key);
+    const next = hide ? [...without, key] : without;
+
+    hiddenCredits.value = next;
+    pendingWrites += 1;
+    writesStarted += 1;
+
+    // Each write replaces the whole list, so they must reach the server in order.
+    const write = hiddenWriteChain.then(() => api.updateHiddenCredits(writeUser, next));
+    hiddenWriteChain = write.catch(() => {});
+
+    try {
+      await write;
+      notify(`${name} ${hide ? "hidden" : "shown"}`, {
+        action: { label: "Undo", onClick: () => setHidden(cardId, creditId, !hide) },
+      });
+      return true;
+    } catch (error) {
+      console.error("Failed to save hidden credits", error);
+      if (writeUser === userId.value) {
+        const current = hiddenCredits.value.filter(existing => existing !== key);
+        hiddenCredits.value = hide ? current : [...current, key];
+      }
+      notify(`Couldn't ${hide ? "hide" : "show"} ${name}`, { type: "error" });
+      return false;
+    } finally {
+      pendingWrites -= 1;
+    }
+  }
+
+  return {
+    // State
+    users, userId, user, year, today, view, sort, showUsed, showHidden, status,
+    creditState, hiddenCredits, hiddenSet, hiddenCount, usedCount,
+    yearInstances, expiring, expiringGroups, expiringSummary,
+    // Actions
+    load,
+    refresh,
+    setUser,
+    setYear: value => { year.value = value; },
+    setView: value => setPref(view, value),
+    setSort: value => setPref(sort, value),
+    setShowUsed: value => setPref(showUsed, value),
+    setShowHidden: value => { showHidden.value = value; },
+    saveEntry,
+    toggleUsed,
+    setHidden,
+  };
+}
+
+function readPrefs(storage) {
+  try {
+    return JSON.parse(storage?.getItem(PREFS_KEY)) ?? {};
+  } catch {
+    return {};
+  }
 }

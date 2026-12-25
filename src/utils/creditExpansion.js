@@ -1,161 +1,104 @@
 import { CARD_DEFINITIONS, Cadence, PeriodType } from "../data/definitions.js";
-import {
-  toISODate,
-  addMonths,
-  addYears,
-  addDays,
-  startOfYear,
-  endOfYear,
-  intersectsYear
-} from "./dates.js";
+import { toISODate, addMonths, addDays, startOfYear, endOfYear } from "./dates.js";
+
+const MONTHS_PER_PERIOD = {
+  [Cadence.MONTHLY]: 1,
+  [Cadence.QUARTERLY]: 3,
+  [Cadence.BIANNUAL]: 6,
+  [Cadence.ANNUAL]: 12,
+};
+
+// Periods are stepped from a fixed leap year so that the same card always yields the
+// same periods, whichever year is being viewed. Instance IDs depend on this.
+const ORIGIN_YEAR = 2000;
 
 export function expandCreditsForUserAndYear(userConfig, year) {
   const instances = [];
 
   for (const userCard of userConfig.cards) {
-    const cardDef = getCardDefinition(userCard.id);
+    const cardDef = CARD_DEFINITIONS[userCard.id];
+    if (!cardDef) {
+      throw new Error(`Unknown card definition: ${userCard.id}`);
+    }
 
     for (const creditConfig of cardDef.credits) {
-      const creditInstances = expandCreditForCardAndYear(
-        userCard,
-        cardDef,
-        creditConfig,
-        year
-      );
-      instances.push(...creditInstances);
+      for (const period of generatePeriods(userCard, creditConfig, year)) {
+        const instance = createCreditInstance(userCard.id, creditConfig, period);
+        if (isWithinLifetime(instance, userCard, creditConfig)) {
+          instances.push(instance);
+        }
+      }
     }
   }
 
   return instances;
 }
 
-function getCardDefinition(cardId) {
-  const card = CARD_DEFINITIONS[cardId];
-  if (!card) {
-    throw new Error(`Unknown card definition: ${cardId}`);
+function generatePeriods(userCard, creditConfig, year) {
+  const monthStep = MONTHS_PER_PERIOD[creditConfig.cadence];
+  if (!monthStep) {
+    throw new Error(`Unsupported cadence: ${creditConfig.cadence}`);
   }
-  return card;
-}
 
-function expandCreditForCardAndYear(userCard, cardDef, creditConfig, year) {
-  const anchorDate =
-    creditConfig.periodType === PeriodType.ANNIVERSARY && userCard.anniversaryDate
-      ? parseAnniversaryDate(userCard.anniversaryDate, year)
-      : null;
-
-  const periods = generatePeriodsForYear(
-    anchorDate,
-    creditConfig,
-    year
-  );
-
-  // userCard.id is the CARD_DEFINITIONS map key and the canonical cardId used
-  // in credit instance IDs and DynamoDB keys.
-  return periods.map(period =>
-    createCreditInstance(userCard.id, cardDef, creditConfig, period)
-  );
-}
-
-function generatePeriodsForYear(anchorDate, creditConfig, year) {
-  switch (creditConfig.cadence) {
-    case Cadence.MONTHLY:
-      return generateRollingPeriods(anchorDate, year, 1);
-    case Cadence.QUARTERLY:
-      return generateRollingPeriods(anchorDate, year, 3);
-    case Cadence.BIANNUAL:
-      return generateRollingPeriods(anchorDate, year, 6);
-    case Cadence.ANNUAL:
-      return generateAnnualPeriods(anchorDate, year);
-    default:
-      throw new Error(`Unsupported cadence: ${creditConfig.cadence}`);
-  }
-}
-
-function generateRollingPeriods(anchorDate, year, monthStep) {
+  const origin = periodOrigin(userCard, creditConfig);
+  const yearStart = startOfYear(year);
+  const yearEnd = endOfYear(year);
   const periods = [];
 
-  let cursor;
+  // Start from the year before so a period straddling Jan 1 is included. Stepping by
+  // whole multiples of the origin stops month-end clamping from drifting over time.
+  let index = Math.floor(((year - ORIGIN_YEAR - 1) * 12) / monthStep);
 
-  if (anchorDate) {
-    // Start far enough back to catch overlaps
-    cursor = anchorDate;
-    while (cursor > startOfYear(year)) {
-      cursor = addMonths(cursor, -monthStep);
-    }
-  } else {
-    cursor = startOfYear(year);
-  }
+  for (;;) {
+    const startDate = addMonths(origin, index * monthStep);
+    if (startDate > yearEnd) break;
 
-  const endBoundary = endOfYear(year);
-
-  while (cursor <= endBoundary) {
-    const startDate = cursor;
-    const endDate = addDays(addMonths(cursor, monthStep), -1);
-
-    if (intersectsYear(startDate, endDate, year)) {
+    const endDate = addDays(addMonths(origin, (index + 1) * monthStep), -1);
+    if (endDate >= yearStart) {
       periods.push({ startDate, endDate });
     }
-
-    cursor = addMonths(cursor, monthStep);
+    index += 1;
   }
 
   return periods;
 }
 
-function generateAnnualPeriods(anchorDate, year) {
-  if (!anchorDate) {
-    return [{
-      startDate: startOfYear(year),
-      endDate: endOfYear(year)
-    }];
+function periodOrigin(userCard, creditConfig) {
+  if (creditConfig.periodType === PeriodType.ANNIVERSARY && userCard.anniversaryDate) {
+    const [month, day] = userCard.anniversaryDate.split("-").map(Number);
+    return new Date(Date.UTC(ORIGIN_YEAR, month - 1, day));
   }
-
-  const periods = [];
-  let cursor = anchorDate;
-
-  while (cursor > startOfYear(year)) {
-    cursor = addYears(cursor, -1);
-  }
-
-  const endBoundary = endOfYear(year);
-
-  while (cursor <= endBoundary) {
-    const startDate = cursor;
-    const endDate = addDays(addYears(cursor, 1), -1);
-
-    if (intersectsYear(startDate, endDate, year)) {
-      periods.push({ startDate, endDate });
-    }
-
-    cursor = addYears(cursor, 1);
-  }
-
-  return periods;
+  return new Date(Date.UTC(ORIGIN_YEAR, 0, 1));
 }
 
 /**
- * Parse an anniversaryDate string ("MM-DD") into a Date anchored to the
- * given year. The year is used only as the starting reference point —
- * the actual period generation logic in generateAnnualPeriods walks
- * backward/forward from this anchor to cover the requested year.
+ * Drops periods outside the time a card was held (userCard.openedDate / closedDate) or
+ * a credit was offered (creditConfig.validFrom / validTo). All are optional ISO dates.
+ * Use these rather than deleting a credit, so past years keep their history.
  */
-function parseAnniversaryDate(mmdd, year) {
-  const [month, day] = mmdd.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day));
+function isWithinLifetime(instance, userCard, creditConfig) {
+  const starts = [userCard.openedDate, creditConfig.validFrom].filter(Boolean);
+  const ends = [userCard.closedDate, creditConfig.validTo].filter(Boolean);
+  return (
+    starts.every(date => instance.endISO >= date) &&
+    ends.every(date => instance.startISO <= date)
+  );
 }
 
-function createCreditInstance(cardKey, cardDef, creditConfig, period) {
+function createCreditInstance(cardId, creditConfig, period) {
   const startISO = toISODate(period.startDate);
   const endISO = toISODate(period.endDate);
 
   return {
-    id: `${cardKey}_${creditConfig.creditId}_${startISO}_${endISO}`,
-    cardId: cardKey,
+    // Persisted as the key for a user's marks: changing this format orphans existing data.
+    id: `${cardId}_${creditConfig.creditId}_${startISO}_${endISO}`,
+    cardId,
     creditId: creditConfig.creditId,
     amount: creditConfig.amount,
     description: creditConfig.description ?? "",
+    cadence: creditConfig.cadence,
     periodType: creditConfig.periodType,
-    startDate: period.startDate,
-    endDate: period.endDate
+    startISO,
+    endISO,
   };
 }
