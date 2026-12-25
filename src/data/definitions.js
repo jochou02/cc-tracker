@@ -517,7 +517,7 @@ export const USERS = {
       { id: CardId.BILT_PALLADIUM,     anniversaryDate: "02-07" },
       { id: CardId.VENTURE_X,          anniversaryDate: "05-11" },
       { id: CardId.ATMOS_ASCENT,       anniversaryDate: "12-29" },
-      { id: CardId.ATMOS_SUMMIT,       anniversaryDate: "06-20" },
+      { id: CardId.ATMOS_SUMMIT,       anniversaryDate: "06-20", openedDate: "2026-06-20" },
     ],
   },
   amy: {
