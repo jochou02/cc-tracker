@@ -37,3 +37,13 @@ export const EyeOffIcon = props => (
     <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
   </Icon>
 );
+
+export const ClockIcon = props => (
+  <Icon {...props}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Icon>
+);
+export const TimelineIcon = props => (
+  <Icon {...props}><path d="M4 6h9M4 12h14M4 18h6" /></Icon>
+);
+export const CardIcon = props => (
+  <Icon {...props}><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="M3 10h18M7 15h3" /></Icon>
+);

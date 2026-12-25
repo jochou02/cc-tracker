@@ -3,7 +3,7 @@ import { View } from "../state/store.js";
 import { CardsView } from "./CardsView.jsx";
 import { CreditDialog } from "./CreditDialog.jsx";
 import { ExpiringView } from "./ExpiringView.jsx";
-import { Header } from "./Header.jsx";
+import { Header, TabBar } from "./Header.jsx";
 import { TimelineView } from "./TimelineView.jsx";
 import { Toasts } from "./Toasts.jsx";
 
@@ -19,9 +19,10 @@ export function App() {
   return (
     <>
       <Header />
-      <main class="mx-auto max-w-5xl px-4 py-4 sm:px-6 sm:py-6">
+      <main class="mx-auto max-w-5xl px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pb-10 sm:pt-6">
         <CurrentView />
       </main>
+      <TabBar />
       <CreditDialog />
       <Toasts />
     </>

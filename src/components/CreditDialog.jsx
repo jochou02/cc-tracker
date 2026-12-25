@@ -4,7 +4,7 @@ import { cardName, creditName, hiddenKey } from "../lib/credits.js";
 import { formatAmount, formatCadence, formatDateRange } from "../lib/format.js";
 import { PeriodType } from "../data/definitions.js";
 import { store } from "../state/appStore.js";
-import { CloseIcon } from "./icons.jsx";
+import { Switch } from "./common.jsx";
 
 const selected = signal(null);
 
@@ -16,6 +16,7 @@ const close = () => {
   selected.value = null;
 };
 
+/** An iOS-style sheet: docked to the bottom on phones, centered on wider screens. */
 export function CreditDialog() {
   const dialogRef = useRef(null);
   const dirtyRef = useRef(false);
@@ -37,7 +38,7 @@ export function CreditDialog() {
         // Don't let a stray tap there throw away a note being typed.
         if (event.target === dialogRef.current && !dirtyRef.current) close();
       }}
-      class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white text-gray-900 shadow-xl backdrop:bg-black/40"
+      class="mx-0 mb-0 mt-auto max-h-[92dvh] w-full max-w-full overflow-y-auto rounded-t-[14px] bg-ios-bg text-black shadow-2xl backdrop:bg-black/30 sm:m-auto sm:max-w-md sm:rounded-[14px]"
     >
       {instance && <CreditForm key={instance.id} instance={instance} dirtyRef={dirtyRef} />}
     </dialog>
@@ -57,9 +58,9 @@ function CreditForm({ instance, dirtyRef }) {
 
   const hidden = store.hiddenSet.value.has(hiddenKey(instance.cardId, instance.creditId));
   const isAnniversary = instance.periodType === PeriodType.ANNIVERSARY;
+  const name = creditName(instance.creditId, instance.cardId);
 
-  function handleCheckedChange(event) {
-    const next = event.currentTarget.checked;
+  function setUsed(next) {
     setChecked(next);
     setDateUsed(next ? dateUsed || store.today.value : "");
   }
@@ -86,110 +87,104 @@ function CreditForm({ instance, dirtyRef }) {
   return (
     <form
       method="dialog"
-      class="space-y-4 p-5 sm:p-6"
+      class="pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
       onSubmit={event => {
         event.preventDefault();
         save();
       }}
     >
-      <div class="relative pr-8">
-        <p class="text-xs font-medium text-gray-600">{cardName(instance.cardId)}</p>
-        <h2 class="mt-0.5 text-xl font-semibold leading-tight">{creditName(instance.creditId, instance.cardId)}</h2>
-        <p class="mt-1 text-sm text-gray-600">
-          {formatAmount(instance.amount)} · {formatCadence(instance.cadence)}
-          {isAnniversary && " · by anniversary"}
-        </p>
-        <p class="text-sm text-gray-600">{formatDateRange(instance.startISO, instance.endISO)}</p>
-        {instance.description && (
-          <p class="mt-2 text-sm leading-relaxed text-gray-700">{instance.description}</p>
-        )}
-      </div>
-
-      <label class="flex items-center gap-3 rounded-lg bg-gray-50 p-3 font-medium">
-        <input
-          type="checkbox"
-          autofocus
-          checked={checked}
-          onChange={handleCheckedChange}
-          class="size-5 accent-emerald-600"
-        />
-        Mark as used
-      </label>
-
-      <div>
-        <label for="credit-date-used" class="mb-1 block text-sm font-medium">
-          Date used <span class="font-normal text-gray-600">(optional)</span>
-        </label>
-        <input
-          id="credit-date-used"
-          type="date"
-          value={dateUsed}
-          onInput={event => setDateUsed(event.currentTarget.value)}
-          class="rounded-lg border border-gray-300 px-2.5 py-1.5 text-base sm:text-sm"
-        />
-      </div>
-
-      <div>
-        <label for="credit-note" class="mb-1 block text-sm font-medium">
-          Note <span class="font-normal text-gray-600">(optional)</span>
-        </label>
-        <textarea
-          id="credit-note"
-          rows={3}
-          maxLength={2000}
-          value={note}
-          onInput={event => setNote(event.currentTarget.value)}
-          onKeyDown={event => {
-            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-              event.preventDefault();
-              save();
-            }
-          }}
-          placeholder="What was this used for?"
-          class="w-full resize-y rounded-lg border border-gray-300 p-2.5 text-base sm:text-sm"
-        />
-      </div>
-
-      {failed && (
-        <p role="alert" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          Couldn't save. Your changes are still here, so you can try again.
-        </p>
-      )}
-
-      <div class="flex items-center justify-between gap-2 pt-1">
-        <button
-          type="button"
-          onClick={toggleHidden}
-          class="rounded-lg px-2 py-2 text-sm text-gray-600 underline-offset-2 hover:text-gray-900 hover:underline"
-        >
-          {hidden ? "Show this credit" : "Hide this credit"}
-        </button>
-        <div class="flex gap-2">
-          <button
-            type="button"
-            onClick={close}
-            class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-50"
-          >
+      {/* Grabber + navigation bar */}
+      <div class="sticky top-0 z-10 bg-ios-bg/90 backdrop-blur-xl">
+        <div class="mx-auto mt-1.5 h-[5px] w-9 rounded-full bg-black/15 sm:hidden" />
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center px-4 py-2.5">
+          <button type="button" onClick={close} class="justify-self-start text-[17px] text-ios-blue">
             Cancel
           </button>
+          <span class="text-[17px] font-semibold">Credit</span>
           <button
             type="submit"
             disabled={saving}
-            class="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-60"
+            class="justify-self-end text-[17px] font-semibold text-ios-blue disabled:opacity-40"
           >
             {saving ? "Saving…" : "Save"}
           </button>
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={close}
-        aria-label="Close"
-        class="absolute right-3 top-3 rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-900"
-      >
-        <CloseIcon />
-      </button>
+      <div class="space-y-6 px-4 pt-2">
+        <div class="px-1">
+          <p class="text-[13px] font-medium uppercase tracking-wide text-ios-label2">{cardName(instance.cardId)}</p>
+          <h2 class="mt-1 text-[24px] font-bold leading-tight tracking-tight">{name}</h2>
+          <p class="mt-1 text-[15px] text-ios-label2">
+            {formatAmount(instance.amount)} · {formatCadence(instance.cadence)}
+            {isAnniversary && " · by anniversary"}
+          </p>
+          <p class="text-[15px] text-ios-label2">{formatDateRange(instance.startISO, instance.endISO)}</p>
+          {instance.description && (
+            <p class="mt-2 text-[15px] leading-snug text-black/80">{instance.description}</p>
+          )}
+        </div>
+
+        <div class="overflow-hidden rounded-[10px] bg-white">
+          <div class="flex items-center justify-between gap-3 py-2 pl-4 pr-3">
+            <span>Used</span>
+            <Switch label="Mark as used" checked={checked} onChange={setUsed} />
+          </div>
+          <label class="ml-4 flex items-center justify-between gap-3 border-t border-ios-separator py-2.5 pr-3">
+            <span>Date used</span>
+            <input
+              type="date"
+              value={dateUsed}
+              onInput={event => setDateUsed(event.currentTarget.value)}
+              class="rounded-md bg-ios-fill/70 px-2 py-1 text-[17px] text-ios-blue"
+            />
+          </label>
+        </div>
+
+        <div>
+          <label for="credit-note" class="block px-4 pb-1.5 text-[13px] uppercase tracking-wide text-ios-label2">
+            Note
+          </label>
+          <textarea
+            id="credit-note"
+            rows={3}
+            maxLength={2000}
+            value={note}
+            onInput={event => setNote(event.currentTarget.value)}
+            onKeyDown={event => {
+              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                event.preventDefault();
+                save();
+              }
+            }}
+            placeholder="What was this used for?"
+            class="block w-full resize-none rounded-[10px] bg-white px-4 py-3 text-[17px] placeholder:text-ios-label3 focus:outline-none"
+          />
+        </div>
+
+        {failed && (
+          <p role="alert" class="rounded-[10px] bg-ios-red/10 px-4 py-3 text-[15px] text-ios-red">
+            Couldn't save. Your changes are still here, so you can try again.
+          </p>
+        )}
+
+        <div>
+          <button
+            type="button"
+            onClick={toggleHidden}
+            class={`w-full rounded-[10px] bg-white px-4 py-3 text-left text-[17px] active:bg-ios-fill ${
+              hidden ? "text-ios-blue" : "text-ios-red"
+            }`}
+          >
+            {hidden ? "Show This Credit" : "Hide This Credit"}
+          </button>
+          <p class="px-4 pt-1.5 text-[13px] leading-snug text-ios-label2">
+            {hidden
+              ? "This credit is hidden from your totals and the Expiring list."
+              : "Hidden credits are left out of your totals and the Expiring list. You can show them again anytime."}
+          </p>
+        </div>
+      </div>
     </form>
   );
 }

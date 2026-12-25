@@ -3,7 +3,7 @@ import { CARD_DEFINITIONS, PeriodType } from "../data/definitions.js";
 import { creditName, groupCardsByType, hiddenKey } from "../lib/credits.js";
 import { formatAmount, formatCadence, formatDate, formatMoney, nextAnniversary } from "../lib/format.js";
 import { store } from "../state/appStore.js";
-import { Panel } from "./common.jsx";
+import { LargeTitle, Panel, SectionHeader, Switch } from "./common.jsx";
 import { ChevronDownIcon } from "./icons.jsx";
 
 const RENEWAL_SOON_DAYS = 45;
@@ -20,33 +20,36 @@ export function CardsView() {
   }
 
   return (
-    <div class="space-y-5">
-      <div class="flex items-center justify-between gap-3">
-        <h2 class="text-2xl font-semibold tracking-tight">Cards</h2>
-        <button
-          type="button"
-          onClick={() => setExpanded(new Set(allExpanded ? [] : userCards.map(card => card.id)))}
-          class="rounded-lg px-2 py-1 text-sm font-medium text-gray-700 hover:bg-gray-100"
-        >
-          {allExpanded ? "Collapse all" : "Expand all"}
-        </button>
-      </div>
+    <div class="mx-auto max-w-2xl space-y-6">
+      <LargeTitle
+        trailing={
+          <button
+            type="button"
+            onClick={() => setExpanded(new Set(allExpanded ? [] : userCards.map(card => card.id)))}
+            class="mb-1.5 text-[17px] text-ios-blue"
+          >
+            {allExpanded ? "Collapse All" : "Expand All"}
+          </button>
+        }
+      >
+        Cards
+      </LargeTitle>
 
       {groupCardsByType(userCards).map(group => (
         <section key={group.type} aria-label={group.label}>
-          <h3 class="mb-2 text-sm font-semibold text-gray-700">{group.label}</h3>
-          <div class="space-y-2">
+          <SectionHeader>{group.label}</SectionHeader>
+          <div class="space-y-3">
             {group.cards.map(card => (
-              <CardPanel
-                key={card.id}
-                userCard={card}
-                open={expanded.has(card.id)}
-                onToggle={() => toggle(card.id)}
-              />
+              <CardPanel key={card.id} userCard={card} open={expanded.has(card.id)} onToggle={() => toggle(card.id)} />
             ))}
           </div>
         </section>
       ))}
+
+      <p class="px-4 text-[13px] leading-snug text-ios-label2">
+        Turn off a credit to hide it. Hidden credits are left out of your totals and the Expiring list, and
+        greyed out on the Timeline when shown.
+      </p>
     </div>
   );
 }
@@ -57,39 +60,37 @@ function CardPanel({ userCard, open, onToggle }) {
   const hiddenCount = card.credits.filter(credit =>
     store.hiddenSet.value.has(hiddenKey(userCard.id, credit.creditId))
   ).length;
+  const tracked = card.credits.length - hiddenCount;
 
   return (
-    <Panel class="overflow-hidden">
+    <Panel>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={onToggle}
-        class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-gray-50"
+        class="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-black/[0.03]"
       >
         <span class="min-w-0 flex-1">
-          <span class="block font-medium">{card.name}</span>
-          <span class="mt-0.5 block text-xs text-gray-600">
+          <span class="block font-semibold leading-snug">{card.name}</span>
+          <span class="mt-0.5 block text-[13px] leading-snug text-ios-label2">
             {card.annualFee > 0 ? `${formatMoney(card.annualFee)}/yr` : "No annual fee"}
             {userCard.anniversaryDate && <Anniversary mmdd={userCard.anniversaryDate} />}
           </span>
         </span>
-        <span class="shrink-0 text-xs text-gray-600">
-          {card.credits.length} {card.credits.length === 1 ? "credit" : "credits"}
-          {hiddenCount > 0 && ` · ${hiddenCount} hidden`}
+        <span class="shrink-0 text-[15px] text-ios-label2">
+          {hiddenCount > 0 ? `${tracked} of ${card.credits.length}` : card.credits.length}
         </span>
-        <span class={`shrink-0 text-gray-500 transition-transform ${open ? "rotate-180" : ""}`}>
-          <ChevronDownIcon />
+        <span class={`shrink-0 text-[#c4c4c7] transition-transform duration-200 ${open ? "rotate-180" : ""}`}>
+          <ChevronDownIcon size={18} />
         </span>
       </button>
 
       {open && (
-        <div id={panelId} class="grid gap-5 border-t border-gray-100 p-4 md:grid-cols-2">
+        <div id={panelId} class="border-t border-ios-separator">
           <CreditToggles cardId={userCard.id} credits={card.credits} />
-          <div class="space-y-5">
-            <EarningRates multipliers={card.multipliers} />
-            <Benefits benefits={card.benefits} />
-          </div>
+          <EarningRates multipliers={card.multipliers} />
+          <Benefits benefits={card.benefits} />
         </div>
       )}
     </Panel>
@@ -100,10 +101,14 @@ function Anniversary({ mmdd }) {
   const { iso, days } = nextAnniversary(mmdd, store.today.value);
   const soon = days <= RENEWAL_SOON_DAYS;
   return (
-    <span class={soon ? "font-semibold text-amber-800" : ""}>
-      {" · "}Anniversary {formatDate(iso)}{soon && ` (in ${days} ${days === 1 ? "day" : "days"})`}
+    <span class={soon ? "font-medium text-ios-orange" : ""}>
+      {" · "}Renews {formatDate(iso)}{soon && ` (${days} ${days === 1 ? "day" : "days"})`}
     </span>
   );
+}
+
+function SubHeading({ children }) {
+  return <h4 class="px-4 pb-1 pt-4 text-[13px] uppercase tracking-wide text-ios-label2">{children}</h4>;
 }
 
 function CreditToggles({ cardId, credits }) {
@@ -111,28 +116,30 @@ function CreditToggles({ cardId, credits }) {
 
   return (
     <div>
-      <h4 class="mb-2 text-sm font-semibold">Statement credits</h4>
-      <ul class="space-y-3">
+      <SubHeading>Credits</SubHeading>
+      <ul>
         {credits.map(credit => {
           const hidden = store.hiddenSet.value.has(hiddenKey(cardId, credit.creditId));
           const name = creditName(credit.creditId, cardId);
           return (
-            <li key={credit.creditId} class="flex items-start justify-between gap-3">
-              <div class={`min-w-0 text-sm ${hidden ? "text-gray-500" : ""}`}>
-                <div class="font-medium">{name}</div>
-                <div class="text-xs text-gray-600">
-                  {formatAmount(credit.amount)} · {formatCadence(credit.cadence)}
-                  {credit.periodType === PeriodType.ANNIVERSARY && " · by anniversary"}
+            <li key={credit.creditId} class="group pl-4">
+              <div class="flex items-center gap-3 py-2.5 pr-4 group-not-last:border-b group-not-last:border-ios-separator">
+                <div class={`min-w-0 flex-1 ${hidden ? "text-ios-label3" : ""}`}>
+                  <div class="leading-snug">{name}</div>
+                  <div class="mt-0.5 text-[13px] leading-snug text-ios-label2">
+                    {formatAmount(credit.amount)} · {formatCadence(credit.cadence)}
+                    {credit.periodType === PeriodType.ANNIVERSARY && " · by anniversary"}
+                  </div>
+                  {credit.description && (
+                    <div class="mt-0.5 text-[13px] leading-snug text-ios-label2">{credit.description}</div>
+                  )}
                 </div>
-                {credit.description && (
-                  <div class="mt-0.5 text-xs text-gray-600">{credit.description}</div>
-                )}
+                <Switch
+                  label={`Track ${name}`}
+                  checked={!hidden}
+                  onChange={track => store.setHidden(cardId, credit.creditId, !track)}
+                />
               </div>
-              <Switch
-                label={`Track ${name}`}
-                checked={!hidden}
-                onChange={track => store.setHidden(cardId, credit.creditId, !track)}
-              />
             </li>
           );
         })}
@@ -141,39 +148,19 @@ function CreditToggles({ cardId, credits }) {
   );
 }
 
-function Switch({ label, checked, onChange }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      title={checked ? "Tracked: click to hide" : "Hidden: click to track"}
-      onClick={() => onChange(!checked)}
-      class={`relative mt-0.5 h-6 w-10 shrink-0 rounded-full transition-colors ${
-        checked ? "bg-emerald-600" : "bg-gray-300"
-      }`}
-    >
-      <span
-        class={`absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow transition-transform ${
-          checked ? "translate-x-4" : ""
-        }`}
-      />
-    </button>
-  );
-}
-
 function EarningRates({ multipliers }) {
   if (!multipliers?.length) return null;
 
   return (
     <div>
-      <h4 class="mb-2 text-sm font-semibold">Earning rates</h4>
-      <ul class="space-y-1 text-sm">
+      <SubHeading>Earning rates</SubHeading>
+      <ul>
         {multipliers.map(rate => (
-          <li key={rate.category} class="flex justify-between gap-3">
-            <span class="text-gray-700">{rate.category}</span>
-            <span class="shrink-0 font-medium tabular-nums">{rate.multiplier}x</span>
+          <li key={rate.category} class="group pl-4">
+            <div class="flex justify-between gap-3 py-2.5 pr-4 text-[15px] group-not-last:border-b group-not-last:border-ios-separator">
+              <span>{rate.category}</span>
+              <span class="shrink-0 text-ios-label2 tabular-nums">{rate.multiplier}x</span>
+            </div>
           </li>
         ))}
       </ul>
@@ -185,10 +172,16 @@ function Benefits({ benefits }) {
   if (!benefits?.length) return null;
 
   return (
-    <div>
-      <h4 class="mb-2 text-sm font-semibold">Benefits</h4>
-      <ul class="list-disc space-y-1 pl-4 text-sm text-gray-700 marker:text-gray-400">
-        {benefits.map(benefit => <li key={benefit}>{benefit}</li>)}
+    <div class="pb-1">
+      <SubHeading>Benefits</SubHeading>
+      <ul>
+        {benefits.map(benefit => (
+          <li key={benefit} class="group pl-4">
+            <div class="py-2.5 pr-4 text-[15px] leading-snug group-not-last:border-b group-not-last:border-ios-separator">
+              {benefit}
+            </div>
+          </li>
+        ))}
       </ul>
     </div>
   );

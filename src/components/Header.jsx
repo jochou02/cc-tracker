@@ -1,64 +1,66 @@
 import { store } from "../state/appStore.js";
 import { View } from "../state/store.js";
+import { Segmented } from "./common.jsx";
+import { CardIcon, ClockIcon, TimelineIcon } from "./icons.jsx";
 
 const TABS = [
-  { value: View.EXPIRING, label: "Expiring" },
-  { value: View.TIMELINE, label: "Timeline" },
-  { value: View.CARDS, label: "Cards" },
+  { value: View.EXPIRING, label: "Expiring", Icon: ClockIcon },
+  { value: View.TIMELINE, label: "Timeline", Icon: TimelineIcon },
+  { value: View.CARDS, label: "Cards", Icon: CardIcon },
 ];
 
 export function Header() {
+  const people = Object.entries(store.users).map(([id, user]) => ({ value: id, label: user.name }));
+
   return (
-    <header class="sticky top-0 z-30 border-b border-gray-200 bg-white/95 backdrop-blur">
-      <div class="mx-auto max-w-5xl px-4 sm:px-6">
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-3">
-          <h1 class="font-semibold tracking-tight">Card Perks</h1>
-          <UserSwitcher />
-        </div>
-        <nav aria-label="Views" class="-mb-px mt-1 flex gap-5">
-          {TABS.map(tab => {
-            const current = store.view.value === tab.value;
-            return (
-              <button
-                type="button"
-                key={tab.value}
-                aria-current={current ? "page" : undefined}
-                onClick={() => store.setView(tab.value)}
-                class={`border-b-2 py-2 text-sm font-medium transition-colors ${
-                  current
-                    ? "border-gray-900 text-gray-900"
-                    : "border-transparent text-gray-600 hover:text-gray-900"
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </nav>
+    <header class="sticky top-0 z-30 border-b border-black/[0.08] bg-ios-bg/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150">
+      <div class="mx-auto flex max-w-5xl items-center gap-4 px-4 py-2.5 sm:px-6">
+        <h1 class="hidden shrink-0 text-[17px] font-semibold sm:block">Card Perks</h1>
+        <Segmented
+          label="Person"
+          options={people}
+          value={store.userId.value}
+          onChange={store.setUser}
+          class="w-full sm:ml-auto sm:w-auto"
+        />
+        <Segmented
+          label="View"
+          options={TABS}
+          value={store.view.value}
+          onChange={store.setView}
+          class="hidden sm:flex"
+        />
       </div>
     </header>
   );
 }
 
-function UserSwitcher() {
+/** Bottom tab bar on phones; the header carries the views on wider screens. */
+export function TabBar() {
   return (
-    <div role="group" aria-label="Person" class="flex items-center gap-1">
-      {Object.entries(store.users).map(([id, user]) => {
-        const selected = id === store.userId.value;
-        return (
-          <button
-            type="button"
-            key={id}
-            aria-pressed={selected}
-            onClick={() => store.setUser(id)}
-            class={`rounded-full px-3 py-1 text-sm font-medium transition-colors ${
-              selected ? "bg-gray-900 text-white" : "text-gray-600 hover:bg-gray-100"
-            }`}
-          >
-            {user.name}
-          </button>
-        );
-      })}
-    </div>
+    <nav
+      aria-label="Views"
+      class="fixed inset-x-0 bottom-0 z-30 border-t border-black/[0.08] bg-white/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150 sm:hidden"
+    >
+      <div class="flex">
+        {TABS.map(({ value, label, Icon }) => {
+          const current = store.view.value === value;
+          return (
+            <button
+              type="button"
+              key={value}
+              aria-current={current ? "page" : undefined}
+              onClick={() => store.setView(value)}
+              class={`flex flex-1 flex-col items-center gap-0.5 pb-1 pt-2 text-[10px] font-medium ${
+                current ? "text-ios-blue" : "text-ios-label3"
+              }`}
+            >
+              <Icon size={24} />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+    </nav>
   );
 }

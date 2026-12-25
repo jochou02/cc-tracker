@@ -1,8 +1,26 @@
 @import "tailwindcss";
 
+/* iOS system palette (light). */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  --color-ios-blue: #007aff;
+  --color-ios-green: #34c759;
+  --color-ios-red: #ff3b30;
+  --color-ios-orange: #ff9500;
+  --color-ios-bg: #f2f2f7;
+  --color-ios-fill: #e5e5ea;
+  --color-ios-label2: #6c6c70;
+  --color-ios-label3: #a1a1a6;
+  --color-ios-separator: #d8d8dc;
+}
+
 @layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
-    @apply bg-gray-50 text-gray-900 antialiased;
+    @apply bg-ios-bg text-[17px] text-black antialiased;
   }
 
   button:not(:disabled),
@@ -13,16 +31,16 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-blue-600);
+    outline: 2px solid var(--color-ios-blue);
     outline-offset: 2px;
   }
 }
 
 @utility missed-stripes {
-  background-color: var(--color-rose-50);
+  background-color: #fdeceb;
   background-image: repeating-linear-gradient(
     135deg,
-    transparent 0 5px,
-    var(--color-rose-200) 5px 7px
+    transparent 0 4px,
+    #f8cfcc 4px 6px
   );
 }
